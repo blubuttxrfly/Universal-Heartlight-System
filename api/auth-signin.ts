@@ -3,7 +3,7 @@ import { kv } from "@vercel/kv";
 import crypto from "node:crypto";
 
 const HEARTLIGHT_BASE_URL =
-  process.env.VITE_HEARTLIGHT_BASE_URL || "https://heartlightia.com";
+  process.env.VITE_HEARTLIGHT_BASE_URL || "https://heartlight.atlasisland.co";
 
 function parseCookies(cookieHeader?: string): Record<string, string> {
   if (!cookieHeader) return {};

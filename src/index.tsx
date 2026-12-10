@@ -5481,7 +5481,7 @@ export default function AUTClock() {
     setPasskeyStatus("Linking your C.E.S. profile…");
     try {
       // First verify CES + passphrase with Heartlight Collective
-      const verifyRes = await fetch("https://heartlightia.com/api/auth/signin", {
+      const verifyRes = await fetch("https://heartlight.atlasisland.co/api/auth/signin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ces: cleanCode, passphrase: cesBindingPassphrase }),
