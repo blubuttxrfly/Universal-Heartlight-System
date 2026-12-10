@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { kv } from "@vercel/kv";
 import crypto from "node:crypto";
 
-const SHARED_AUTH_ORIGIN = process.env.SHARED_AUTH_ORIGIN || "https://auth.atlasisland.co";
+const SHARED_AUTH_ORIGIN = process.env.SHARED_AUTH_ORIGIN || "https://auth.heartlightia.com";
 const INTERNAL_BRIDGE_SECRET = process.env.INTERNAL_BRIDGE_SECRET || "";
 
 type CesProfilePayload = {

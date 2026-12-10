@@ -342,10 +342,65 @@ export function getNextNewMoon(date: Date): Date | null {
   return result ? result.date : null;
 }
 
+/* ── Lunar Day — Luna's Own Rhythm ──
+   Luna's cycle is ~29.53 days, each lunar day flowing at her pace.
+   Instead of forcing Luna into 24-hour solar blocks, we divide the
+   actual synodic length by the number of days in this lunation to
+   get the true lunar day length. Each lunar day is exactly
+   1/daysInMonth of the actual synodic cycle between two new moons.
+
+   For Ciallos: 33 lunar days across the 33-day intercalary breath,
+   each exactly 1/33 of the Ciallos synodic length.
+
+   This frees Luna from the solar 24-hour clock entirely. Both the
+   Luna Sol Date and the Luna Ray Dial use this same function, so
+   they always agree. ── */
+
+export type LunarDayInput = {
+  /** Current time in ms */
+  nowMs: number;
+  /** Previous new moon that started this lunation */
+  prevNM: Date;
+  /** Next new moon that ends this lunation */
+  nextNM: Date;
+  /** Whether this lunation is the Ciallos intercalary month */
+  isCiallos: boolean;
+};
+
+export type LunarDayResult = {
+  /** Day within lunation (1-based) */
+  day: number;
+  /** Total days in this lunation (29 ANM, 30 MAT, 33 Ciallos) */
+  daysInMonth: number;
+  /** Actual synodic length in solar days */
+  synodicLength: number;
+  /** Length of one lunar day in ms (synodicLength / daysInMonth * 86400000) */
+  lunarDayMs: number;
+};
+
+export function getLunarDay(input: LunarDayInput): LunarDayResult {
+  const { nowMs, prevNM, nextNM, isCiallos } = input;
+  const nmMs = prevNM.getTime();
+
+  // Actual synodic length between the two new moons
+  const synodicLength = (nextNM.getTime() - nmMs) / 86400000;
+
+  // Days in this lunation: MAT=30, ANM=29, Ciallos=33
+  const daysInMonth = isCiallos ? 33 : (synodicLength >= 29.65 ? 30 : 29);
+
+  // Each lunar day is exactly 1/daysInMonth of the actual synodic cycle
+  const lunarDayMs = (synodicLength / daysInMonth) * 86400000;
+
+  // Lunar day (1-based): how many lunar-day-lengths have elapsed since NM
+  const day = Math.max(1, Math.min(daysInMonth, Math.floor((nowMs - nmMs) / lunarDayMs) + 1));
+
+  return { day, daysInMonth, synodicLength, lunarDayMs };
+}
+
 /* ── Luna Sol Date String ──
    Format: Month/Day/MonthTotal/Year
    - Month: current Coligny month position (1-12, or 6.5 for Ciallos displayed as 13)
-   - Day: day within current lunation (1-based)
+   - Day: lunar day within current lunation (1-based, Luna's own rhythm)
    - MonthTotal: total days in this lunation (29 ANM, 30 MAT, 33 Ciallos)
    - Year: Luna Sol Year (CE year minus epoch year 5)
    Ciallos: 32 full days + Day 33 = Threshold Day (the rememberance
@@ -361,12 +416,11 @@ export type LunaSolDate = {
   monthName: string;
 };
 
-export function getLunaSolDateString(date: Date, solDayStart?: Date): LunaSolDate {
+export function getLunaSolDateString(date: Date, _solDayStart?: Date): LunaSolDate {
+  void _solDayStart; // Legacy param retained for backward compatibility
   const nowMs = date.getTime();
 
   // Find previous and next new moons
-  // Search backward from the date to find the most recent new moon
-  // (same strategy as getCurrentColignyMonth / findPreviousNewMoon)
   const prevResult = SearchMoonPhase(0, MakeTime(date), -40);
   const prevNM = prevResult?.date;
   const nextResult = SearchMoonPhase(0, MakeTime(date), 45);
@@ -390,43 +444,19 @@ export function getLunaSolDateString(date: Date, solDayStart?: Date): LunaSolDat
   // Ciallos detection
   const isCiallos = isCiallosLunation(prevNM);
 
-  // Day within lunation (1-based)
-  // For non-Ciallos months: count Sol UHT days (sunrise-to-sunrise) since the
-  // New Moon, so the Luna Sol day changes at 00:00:01 Sol UHT (dawn) rather
-  // than at an arbitrary UTC instant. solDayStart is the sunrise that began
-  // the current Sol UHT day (from computeAUT). We count how many sunrise-
-  // aligned days separate that sunrise from the New Moon, using ceil because
-  // the Sol UHT day containing the New Moon is day 1 regardless of whether
-  // the New Moon fell before or after that day's sunrise.
-  // For Ciallos: keep the original raw-elapsed calculation so the Threshold
-  // Day (Day 33) remains computed exactly as before.
-  let day: number;
-  if (isCiallos) {
-    const elapsedDays = Math.floor((nowMs - prevNM.getTime()) / 86400000);
-    day = elapsedDays + 1;
-  } else if (solDayStart) {
-    const solStartMs = solDayStart.getTime();
-    const nmMs = prevNM.getTime();
-    day = Math.max(1, Math.ceil((solStartMs - nmMs) / 86400000) + 1);
-  } else {
-    // Fallback: original raw calculation (no Sol UHS data available)
-    const elapsedDays = Math.floor((nowMs - prevNM.getTime()) / 86400000);
-    day = elapsedDays + 1;
-  }
-
-  // Synodic length = actual days between new moons
-  const synodicLength = (nextNM.getTime() - prevNM.getTime()) / 86400000;
+  // ── Lunar Day: Luna's own rhythm ──
+  // Each lunar day is 1/daysInMonth of the actual synodic cycle.
+  // No 24-hour solar clock — Luna's day boundary arrives at her pace.
+  const { day, daysInMonth: monthTotal } = getLunarDay({ nowMs, prevNM, nextNM, isCiallos });
 
   // Month total and identity
   let monthPosition: number;
   let monthName: string;
-  let monthTotal: number;
 
   if (isCiallos) {
     // Ciallos: 32 full days + Day 33 = Threshold Day = 33 total
     monthPosition = 13; // Ciallos displayed as month 13
     monthName = "Ciallos";
-    monthTotal = 33;
   } else {
     // Normal month: determine position from Coligny month
     const monthsElapsed = countNewMoonsBetween(getAnchorDate(), prevNM);
@@ -436,8 +466,6 @@ export function getLunaSolDateString(date: Date, solDayStart?: Date): LunaSolDat
     const colignyMonth = COLIGNY_MONTHS[monthIndex];
     monthPosition = typeof colignyMonth.position === "number" ? colignyMonth.position : 12;
     monthName = colignyMonth.name;
-    // MAT = 30, ANM = 29 (determined from actual synodic length)
-    monthTotal = synodicLength >= 29.65 ? 30 : 29;
   }
 
   // Threshold Day: Day 33 of Ciallos (the rememberance)

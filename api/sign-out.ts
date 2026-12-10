@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { kv } from "@vercel/kv";
 
-const SHARED_AUTH_ORIGIN = process.env.SHARED_AUTH_ORIGIN || "https://auth.atlasisland.co";
+const SHARED_AUTH_ORIGIN = process.env.SHARED_AUTH_ORIGIN || "https://auth.heartlightia.com";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") {
@@ -29,8 +29,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       `Expires=Thu, 01 Jan 1970 00:00:00 GMT`,
     ].join("; ");
 
-    // Also clear shared Atlas Island cookie
-    const clearSharedCookie = `atl_session_v2=; Domain=.atlasisland.co; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+    // Also clear shared Heartlightia cookie
+    const clearSharedCookie = `atl_session_v2=; Domain=.heartlightia.com; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;
 
     res.setHeader("Set-Cookie", [clearLocalCookie, clearSharedCookie]);
     res.status(200).json({ signedOut: true });

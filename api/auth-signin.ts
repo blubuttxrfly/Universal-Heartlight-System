@@ -3,7 +3,7 @@ import { kv } from "@vercel/kv";
 import crypto from "node:crypto";
 
 const HEARTLIGHT_BASE_URL =
-  process.env.VITE_HEARTLIGHT_BASE_URL || "https://heartlight.atlasisland.co";
+  process.env.VITE_HEARTLIGHT_BASE_URL || "https://heartlightia.com";
 
 function parseCookies(cookieHeader?: string): Record<string, string> {
   if (!cookieHeader) return {};
@@ -94,7 +94,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     await kv.set(`ces:user:${cesNum}`, updatedProfile);
 
     // ── Sync to central C.E.S. profile store + create shared session ──
-    const sharedAuthOrigin = process.env.SHARED_AUTH_ORIGIN || "https://auth.atlasisland.co";
+    const sharedAuthOrigin = process.env.SHARED_AUTH_ORIGIN || "https://auth.heartlightia.com";
     const bridgeSecret = process.env.INTERNAL_BRIDGE_SECRET || "";
     let sharedCookieHeader: string | null = null;
     if (sharedAuthOrigin && bridgeSecret) {

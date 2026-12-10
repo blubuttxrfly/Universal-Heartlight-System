@@ -15,6 +15,7 @@
  */
 
 import { SearchMoonPhase, MakeTime, EclipticLongitude, Body } from "astronomy-engine";
+import { getLunarDay } from "./lunaSolSeason";
 
 /* ───────────────────────────────────────────────────────────
    Epoch Constants
@@ -570,10 +571,27 @@ export function getColignyReading(date: Date): ColignyReading {
     ciallosActive = false;
   }
 
-  // Calculate day within lunation (astronomically accurate)
-  const day = Math.floor(
-    (date.getTime() - currentNewMoon.date.getTime()) / (24 * 60 * 60 * 1000)
-  ) + 1;
+  // ── Calculate lunar day using Luna's own rhythm ──
+  // Each lunar day is 1/daysInMonth of the actual synodic cycle,
+  // freeing Luna from the 24-hour solar clock. This is the same
+  // calculation used by getLunaSolDateString, so the Luna Ray Dial
+  // and the Luna Sol Date always agree.
+  const lunarDayResult = nextNewMoon
+    ? getLunarDay({
+        nowMs: date.getTime(),
+        prevNM: currentNewMoon.date,
+        nextNM: nextNewMoon.date,
+        isCiallos,
+      })
+    : {
+        day: Math.floor(
+          (date.getTime() - currentNewMoon.date.getTime()) / (24 * 60 * 60 * 1000)
+        ) + 1,
+        daysInMonth: isCiallos ? 33 : (synodicLength >= 29.65 ? 30 : 29),
+        synodicLength,
+        lunarDayMs: (synodicLength / (isCiallos ? 33 : (synodicLength >= 29.65 ? 30 : 29))) * 86400000,
+      };
+  const day = lunarDayResult.day;
 
   // Step 8: Get actual moon sign using astronomy-engine
   const moonEcl = EclipticLongitude(Body.Moon, MakeTime(date));
