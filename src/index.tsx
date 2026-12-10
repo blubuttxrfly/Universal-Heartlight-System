@@ -43,7 +43,7 @@ import { getColignyReading } from "./lib/colignyCalendar";
 
 /**
  * Universal Heartlight System — Live Clock
- * Sunrise→Next Sunrise maps to 00:00→12:00 UHS. 6:00 UHS marks Solar Sunset (midday).
+ * Sunrise→Next Sunrise maps to 00:00→12:00 UHT. 6:00 UHT marks Solar Sunset (midday).
  * Includes:
  *  • Polar/Solstice continuity via Equilux fallback using Apparent Solar Time (AST)
  *  • Higher-accuracy NOAA-style ephemeris (declination & equation of time)
@@ -1554,7 +1554,7 @@ function computeAUT(nowLocal: Date, latDeg: number, lonDeg: number): AUTResult {
     return computeAUTEquilux(nowLocal, lonDeg, today.EoT, today.noonUTC);
   }
 
-  const { sunsetUTC: sunsetYest } = yesterday;
+  const { sunsetUTC: sunsetYest, sunriseUTC: sunriseYest } = yesterday;
   const { sunriseUTC: sunriseTom } = tomorrow;
 
   let sunriseLocal = utcMinutesToLocalDate(sunriseToday, todayUTC);
@@ -1592,6 +1592,12 @@ function computeAUT(nowLocal: Date, latDeg: number, lonDeg: number): AUTResult {
     segmentLabel = "Nighttime // Umbra";
     segLenMin = nightLen;
     progress = ratio;
+    // The current Sol UHT day began at yesterday's sunrise, not today's.
+    // Override sunriseLocal so callers (e.g. Luna Sol Day) see the correct
+    // Sol UHT day start. At dawn, computeAUT switches to the daylight branch
+    // and sunriseLocal becomes today's sunrise — a new value that triggers
+    // the Luna Sol day to increment.
+    sunriseLocal = utcMinutesToLocalDate(sunriseYest, yesterdayUTC);
     sunsetLocal = utcMinutesToLocalDate(sunsetYest, yesterdayUTC);
     nextSunriseLocal = utcMinutesToLocalDate(sunriseToday, todayUTC);
   }
@@ -3502,7 +3508,7 @@ function SecretLarbSanctum({
               <div className="mt-3 space-y-1 text-sm text-zinc-300">
                 <div>
                   {rayWindowTimes
-                    ? `${rayWindowTimes.start.aut} → ${rayWindowTimes.end.aut} UHS`
+                    ? `${rayWindowTimes.start.aut} → ${rayWindowTimes.end.aut} UHT`
                     : "Timing data pending"}
                 </div>
                 <div className="text-xs text-zinc-400">
@@ -4468,6 +4474,23 @@ export default function AUTClock() {
   const solSetLocal = formatSolTime(sol?.set);
   const solTransitAltStr =
     typeof sol?.transitAltDeg === "number" ? `${sol.transitAltDeg.toFixed(1)}°` : "—";
+  // Sol Midnight = the deepest point of night, halfway between Dusk (sunset)
+  // and New Dawn (next sunrise). On the Sol UHT 12-hour dial this is 09:00 UHT.
+  // We compute the actual local time by finding the midpoint of the night span.
+  const solMidnightLocal = useMemo(() => {
+    const dusk = data.sunsetLocal;
+    const newDawn = data.nextSunriseLocal;
+    if (!dusk || !newDawn) return null;
+    const duskMs = dusk.getTime();
+    const newDawnMs = newDawn.getTime();
+    // Handle wrap: next sunrise may be "tomorrow" so its ms is always > dusk ms
+    const midMs = duskMs + (newDawnMs - duskMs) / 2;
+    return new Date(midMs);
+  }, [data.sunsetLocal, data.nextSunriseLocal]);
+  const solMidnightAut = solMidnightLocal
+    ? computeAUT(solMidnightLocal, coords.lat, coords.lon).autClock
+    : "—";
+  const solMidnightLocalStr = solMidnightLocal ? formatSolTime(solMidnightLocal) : "—";
   const moonAltStr = luna ? `${luna.altDeg >= 0 ? "+" : ""}${luna.altDeg.toFixed(1)}°` : "—";
   const moonAzStr = luna ? `${((luna.azDeg + 360) % 360).toFixed(1)}°` : "—";
   const moonIllumPct = luna ? Math.round(luna.illum * 100) : null;
@@ -4481,8 +4504,8 @@ export default function AUTClock() {
     return getLunaSolSeasonInfo(solEffectiveDate, hemisphere);
   }, [solEffectiveDate.toDateString(), hemisphere]);
   const lunaSolDate = useMemo(() => {
-    return getLunaSolDateString(dialDate);
-  }, [dialDate.toDateString()]);
+    return getLunaSolDateString(dialDate, data.sunriseLocal);
+  }, [dialDate.toDateString(), data.sunriseLocal]);
   const colignyReading = useMemo(() => {
     return getColignyReading(now);
   }, [now.toDateString()]);
@@ -6981,7 +7004,7 @@ export default function AUTClock() {
                     Active Cycle: <span className="underline decoration-dotted">{activeRay.name}</span>
                   </div>
                   <div className="text-[10px] uppercase tracking-wide text-zinc-400">
-                    Sol UHS <span className="text-sm text-zinc-300 tabular-nums">{smoothClock}</span>
+                    Sol UHT <span className="text-sm text-zinc-300 tabular-nums">{smoothClock}</span>
                   </div>
                 </div>
                 <div className="flex items-center justify-end self-center px-1">
@@ -7253,7 +7276,7 @@ export default function AUTClock() {
                       Active Cycle: {activeRay.name}
                     </div>
                     <div className="flex items-baseline gap-3">
-                      <span className="text-[10px] uppercase tracking-wide text-zinc-400">Sol UHS</span>
+                      <span className="text-[10px] uppercase tracking-wide text-zinc-400">Sol UHT</span>
                       <span className="text-sm font-semibold text-zinc-100 tabular-nums">{smoothClock}</span>
                       {rayWindowTimes ? (
                         <span className="text-[10px] text-zinc-400">
@@ -7452,33 +7475,37 @@ export default function AUTClock() {
             </div>
             )}
 
-            {/* Solar timing — Dawn → Sol Zenith → Dusk → New Dawn */}
+            {/* Solar timing — Dawn → Sol Zenith → Dusk → Midnight → New Dawn */}
             {clockDialMode === "sol" && (
             <div className="space-y-3">
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
               <div className="rounded-xl border border-zinc-700 bg-zinc-900/40 p-4">
-                <div className="text-sm text-zinc-400">Dawn (00:00 UHS)</div>
+                <div className="text-sm text-zinc-400">Dawn (00:00 UHT)</div>
                 <div className="text-xl font-semibold">{formatShortTime(data.sunriseLocal)}</div>
               </div>
               <div className="rounded-xl border border-zinc-700 bg-zinc-900/40 p-4">
-                <div className="text-sm text-zinc-400">Sol Zenith (03:00 UHS)</div>
+                <div className="text-sm text-zinc-400">Sol Zenith (03:00 UHT)</div>
                 <div className="text-xl font-semibold">{formatShortTime(data.solarNoonLocal)}</div>
               </div>
               <div className="rounded-xl border border-zinc-700 bg-zinc-900/40 p-4">
-                <div className="text-sm text-zinc-400">Dusk (06:00 UHS)</div>
+                <div className="text-sm text-zinc-400">Dusk (06:00 UHT)</div>
                 <div className="text-xl font-semibold">{formatShortTime(data.sunsetLocal)}</div>
               </div>
+              <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-4">
+                <div className="text-sm text-indigo-300/80">Midnight (09:00 UHT)</div>
+                <div className="text-xl font-semibold">{solMidnightLocal ? formatShortTime(solMidnightLocal) : "—"}</div>
+              </div>
               <div className="rounded-xl border border-zinc-700 bg-zinc-900/40 p-4">
-                <div className="text-sm text-zinc-400">New Dawn (12:00 UHS)</div>
+                <div className="text-sm text-zinc-400">New Dawn (12:00 UHT)</div>
                 <div className="text-xl font-semibold">{formatShortTime(data.nextSunriseLocal)}</div>
               </div>
             </div>
             
             {/* Sol Ray Dial — How it Works */}
             <div className="mt-4 rounded-xl border border-zinc-700/40 bg-zinc-900/30 p-4">
-              <div className="text-xs uppercase tracking-wide text-zinc-400 mb-2">How Sol UHS &amp; the Ray Dial Flow</div>
+              <div className="text-xs uppercase tracking-wide text-zinc-400 mb-2">How Sol UHT &amp; the Ray Dial Flow</div>
               <p className="text-sm text-zinc-300 leading-relaxed">
-                Sol UHS maps your local day into a 12-hour sacred cycle. Dawn marks 00:00 UHS, Sol Zenith (highest Sun) is 03:00 UHS, Dusk is 06:00 UHS, and New Dawn resets the cycle at 12:00 UHS. Between these anchors, the 12 Ray windows flow in sequence, each carrying a unique frequency for your Heartlight to embody.
+                Sol UHT maps your local day into a 12-hour sacred cycle. Dawn marks 00:00 UHT, Sol Zenith (highest Sun) is 03:00 UHT, Dusk is 06:00 UHT, Midnight (deepest night) is 09:00 UHT, and New Dawn resets the cycle at 12:00 UHT. Between these anchors, the 12 Ray windows flow in sequence, each carrying a unique frequency for your Heartlight to embody.
               </p>
             </div>
             </div>
@@ -7678,16 +7705,16 @@ export default function AUTClock() {
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-3 md:grid-cols-5">
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
               <div className="uppercase tracking-wide text-amber-200/70">Dawn</div>
-              <div className="text-xs text-amber-200/60 mt-0.5">Sol UHS</div>
+              <div className="text-xs text-amber-200/60 mt-0.5">Sol UHT</div>
               <div className="text-3xl font-semibold text-amber-100">{solRiseAut}</div>
               <div className="text-xs text-amber-100/80">Local {solRiseLocal}</div>
             </div>
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
               <div className="uppercase tracking-wide text-amber-200/70">Sol Zenith</div>
-              <div className="text-xs text-amber-200/60 mt-0.5">Sol UHS</div>
+              <div className="text-xs text-amber-200/60 mt-0.5">Sol UHT</div>
               <div className="text-3xl font-semibold text-amber-100">{solTransitAut}</div>
               <div className="text-xs text-amber-100/80">
                 Local {solTransitLocal} • Alt {solTransitAltStr}
@@ -7695,9 +7722,21 @@ export default function AUTClock() {
             </div>
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
               <div className="uppercase tracking-wide text-amber-200/70">Dusk</div>
-              <div className="text-xs text-amber-200/60 mt-0.5">Sol UHS</div>
+              <div className="text-xs text-amber-200/60 mt-0.5">Sol UHT</div>
               <div className="text-3xl font-semibold text-amber-100">{solSetAut}</div>
               <div className="text-xs text-amber-100/80">Local {solSetLocal}</div>
+            </div>
+            <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-4 text-sm text-indigo-100">
+              <div className="uppercase tracking-wide text-indigo-300/70">Midnight</div>
+              <div className="text-xs text-indigo-300/60 mt-0.5">Sol UHT</div>
+              <div className="text-3xl font-semibold text-indigo-100">{solMidnightAut}</div>
+              <div className="text-xs text-indigo-100/80">Local {solMidnightLocalStr}</div>
+            </div>
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
+              <div className="uppercase tracking-wide text-amber-200/70">New Dawn</div>
+              <div className="text-xs text-amber-200/60 mt-0.5">Sol UHT</div>
+              <div className="text-3xl font-semibold text-amber-100">12:00:00</div>
+              <div className="text-xs text-amber-100/80">Local {formatShortTime(data.nextSunriseLocal)}</div>
             </div>
           </div>
         </section>
@@ -7938,20 +7977,20 @@ export default function AUTClock() {
           <div className="grid gap-4 md:grid-cols-3">
             <div className="rounded-xl border border-zinc-700 bg-zinc-900/40 p-4">
               <div className="text-sm text-zinc-400">Luna Rise</div>
-              <div className="text-xs text-zinc-500 mt-0.5">Luna UHS</div>
+              <div className="text-xs text-zinc-500 mt-0.5">Luna UHT</div>
               <div className="text-3xl font-semibold">{moonRiseAut}</div>
               <div className="text-xs text-zinc-400">Local {moonRiseLocal}</div>
             </div>
             <div className="rounded-xl border border-zinc-700 bg-zinc-900/40 p-4">
               <div className="text-sm text-zinc-400">Luna Zenith</div>
-              <div className="text-xs text-zinc-500 mt-0.5">Luna UHS</div>
+              <div className="text-xs text-zinc-500 mt-0.5">Luna UHT</div>
               <div className="text-3xl font-semibold">{moonTransitAut}</div>
               <div className="text-xs text-zinc-400">Local {moonTransitLocal}</div>
               <div className="text-xs text-zinc-400">Alt {moonTransitAltStr}</div>
             </div>
             <div className="rounded-xl border border-zinc-700 bg-zinc-900/40 p-4">
               <div className="text-sm text-zinc-400">Luna Set</div>
-              <div className="text-xs text-zinc-500 mt-0.5">Luna UHS</div>
+              <div className="text-xs text-zinc-500 mt-0.5">Luna UHT</div>
               <div className="text-3xl font-semibold">{moonSetAut}</div>
               <div className="text-xs text-zinc-400">Local {moonSetLocal}</div>
             </div>
@@ -8391,7 +8430,7 @@ export default function AUTClock() {
               <div className="space-y-0.5">
                 <div className="text-xs uppercase tracking-wide text-indigo-200/80">Preview</div>
                 <div className="text-sm text-slate-100">
-                  Date + UHS time drive the wheel and labels below.
+                  Date + UHT time drive the wheel and labels below.
                 </div>
               </div>
               <button
@@ -8534,7 +8573,7 @@ export default function AUTClock() {
               </svg>
             </div>
             <div className="text-xs text-slate-300 text-center max-w-2xl">
-              12-hour UHS shifts (sunrise→sunset, sunset→next sunrise), flowing in order from Saturday dawn
+              12-hour UHT shifts (sunrise→sunset, sunset→next sunrise), flowing in order from Saturday dawn
               through Friday night.
             </div>
           </div>
@@ -8560,7 +8599,7 @@ export default function AUTClock() {
                       <div className="ray-pill-dot" style={{ background: headerBg }} aria-hidden="true" />
                       <div className="flex flex-col leading-tight">
                         <span className="ray-pill-title">{day.dayLabel}</span>
-                        <span className="ray-pill-time">00:00 → 12:00 UHS (one sacred cycle)</span>
+                        <span className="ray-pill-time">00:00 → 12:00 UHT (one sacred cycle)</span>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -8604,7 +8643,7 @@ export default function AUTClock() {
                                   {reading?.body ?? cycle.description}
                                 </p>
                                 <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">
-                                  Local 00:00 → 12:00 UHS
+                                  Local 00:00 → 12:00 UHT
                                 </div>
                               </div>
                             </div>
@@ -8668,11 +8707,11 @@ export default function AUTClock() {
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
               <span className="uppercase tracking-wide">Sol Ray Dial Cycle</span>
               <span className="text-slate-200">
-                UHS {rayWindowTimes?.start.aut} → {rayWindowTimes?.end.aut} • Local {rayWindowTimes?.start.local} → {rayWindowTimes?.end.local}
+                UHT {rayWindowTimes?.start.aut} → {rayWindowTimes?.end.aut} • Local {rayWindowTimes?.start.local} → {rayWindowTimes?.end.local}
               </span>
               {data.dayLenMin > 0 && (
                 <span className="text-zinc-500">
-                  1 UHS sec = {data.autHours < 6 ? (data.dayLenMin / 360).toFixed(2) : (data.nightLenMin / 360).toFixed(2)} real sec
+                  1 UHT sec = {data.autHours < 6 ? (data.dayLenMin / 360).toFixed(2) : (data.nightLenMin / 360).toFixed(2)} real sec
                 </span>
               )}
             </div>
@@ -8704,7 +8743,7 @@ export default function AUTClock() {
               </span>
             </div>
             <p className="text-sm text-slate-300">
-              The UHS Sol Ray Dial follows the flow of the Ray frequencies throughout our Sun's solar cycle.
+              The UHT Sol Ray Dial follows the flow of the Ray frequencies throughout our Sun's solar cycle.
             </p>
           </div>
 
@@ -8734,7 +8773,7 @@ export default function AUTClock() {
                   </p>
                 )}
                 <div className="text-xs text-slate-400">
-                  UHS {rayWindowTimes?.start.aut} → {rayWindowTimes?.end.aut} • Local {rayWindowTimes?.start.local} → {rayWindowTimes?.end.local}
+                  UHT {rayWindowTimes?.start.aut} → {rayWindowTimes?.end.aut} • Local {rayWindowTimes?.start.local} → {rayWindowTimes?.end.local}
                 </div>
               </div>
             </div>
@@ -8895,7 +8934,7 @@ export default function AUTClock() {
                                   {reading?.body ?? cycle.description}
                                 </p>
                                 <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">
-                                  Local 00:00 → 12:00 UHS
+                                  Local 00:00 → 12:00 UHT
                                 </div>
                               </div>
                             </div>

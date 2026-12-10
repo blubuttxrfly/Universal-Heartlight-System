@@ -361,7 +361,7 @@ export type LunaSolDate = {
   monthName: string;
 };
 
-export function getLunaSolDateString(date: Date): LunaSolDate {
+export function getLunaSolDateString(date: Date, solDayStart?: Date): LunaSolDate {
   const nowMs = date.getTime();
 
   // Find previous and next new moons
@@ -391,8 +391,28 @@ export function getLunaSolDateString(date: Date): LunaSolDate {
   const isCiallos = isCiallosLunation(prevNM);
 
   // Day within lunation (1-based)
-  const elapsedDays = Math.floor((nowMs - prevNM.getTime()) / 86400000);
-  const day = elapsedDays + 1;
+  // For non-Ciallos months: count Sol UHT days (sunrise-to-sunrise) since the
+  // New Moon, so the Luna Sol day changes at 00:00:01 Sol UHT (dawn) rather
+  // than at an arbitrary UTC instant. solDayStart is the sunrise that began
+  // the current Sol UHT day (from computeAUT). We count how many sunrise-
+  // aligned days separate that sunrise from the New Moon, using ceil because
+  // the Sol UHT day containing the New Moon is day 1 regardless of whether
+  // the New Moon fell before or after that day's sunrise.
+  // For Ciallos: keep the original raw-elapsed calculation so the Threshold
+  // Day (Day 33) remains computed exactly as before.
+  let day: number;
+  if (isCiallos) {
+    const elapsedDays = Math.floor((nowMs - prevNM.getTime()) / 86400000);
+    day = elapsedDays + 1;
+  } else if (solDayStart) {
+    const solStartMs = solDayStart.getTime();
+    const nmMs = prevNM.getTime();
+    day = Math.max(1, Math.ceil((solStartMs - nmMs) / 86400000) + 1);
+  } else {
+    // Fallback: original raw calculation (no Sol UHS data available)
+    const elapsedDays = Math.floor((nowMs - prevNM.getTime()) / 86400000);
+    day = elapsedDays + 1;
+  }
 
   // Synodic length = actual days between new moons
   const synodicLength = (nextNM.getTime() - prevNM.getTime()) / 86400000;
