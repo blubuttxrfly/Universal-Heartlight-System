@@ -42,8 +42,8 @@ import {
 import { getColignyReading } from "./lib/colignyCalendar";
 
 /**
- * Universal Heartlight Time & Tools — Live Clock
- * Sunrise→Next Sunrise maps to 00:00→12:00 UHT. 6:00 UHT marks Solar Sunset (midday).
+ * Universal Heartlight System — Live Clock
+ * Sunrise→Next Sunrise maps to 00:00→12:00 UHS. 6:00 UHS marks Solar Sunset (midday).
  * Includes:
  *  • Polar/Solstice continuity via Equilux fallback using Apparent Solar Time (AST)
  *  • Higher-accuracy NOAA-style ephemeris (declination & equation of time)
@@ -146,7 +146,8 @@ type PanelId =
   | "rayreading"
   | "atmosphere"
   | "postal"
-  | "settings";
+  | "settings"
+  | "credits";
 type RayWindow = { name: string; start: number; end: number; color: string; labelColor?: string; sign?: string; symbol?: string };
 type RayWindowTimes = {
   start: { aut: string; local: string };
@@ -219,6 +220,7 @@ const PANEL_OPTIONS: Array<{ id: PanelId; label: string }> = [
   { id: "postal", label: "Location Lookup" },
   { id: "coreSignature", label: "CES Profile" },
   { id: "settings", label: "Settings" },
+  { id: "credits", label: "Credit of Sources" },
 ];
 const CORE_DIGIT_COLORS: Record<string, string> = {
   "0": "#0b0b0f",
@@ -2566,19 +2568,20 @@ const RAY_READINGS: Record<string, RayReading> = {
   },
   Magenta: {
     title: "Magenta",
-    core: "Remembering the unifying embrace of ALL that IS.",
+    core: "Radiant transcendent love unifying body and being as one.",
     gifts:
-      "Transmutation of desire into devotion • Magnetic authenticity • Heart-wings (love with altitude) • Embodied spirituality through voice, art, and aligned boundaries.",
+      "Transmutation of desire into devotion • Magnetic authenticity • The bow that aims toward re-unity of ALL frequencies • Embodied transcendence through voice, art, and aligned boundaries • The sacred bridge where Red is remembered by Violet and transcends the visible wavelengths beyond the physical.",
     ideal:
-      "Embodied spirituality through our being, love that discerns boundaries and harmonizes, reunifying masculine and feminine energy, collapsing polarity into wholeness, heart-led creation, sacred sensuality, relationship healing through truth, choosing boundaries that protect joy, rituals that turn intensity into beauty, embracing the cosmic kiss of Red and Violet in re-unity of ALL that IS.",
-    affirmation: "ALL-ways lead back to our Heartlight.",
+      "Choosing to rise above and transcend lower frequencies. This appears through the infinite aspects that guide our alignment and healing life journey. The boundaries are real and upheld, yet there is an aim toward transcendent love and unity. Reunifying masculine and feminine energy, collapsing polarity into wholeness, heart-led creation, sacred sensuality, relationship healing through truth, choosing boundaries that protect joy, rituals that turn intensity into beauty.",
+    affirmation: "ALL-ways lead to love.",
   },
   Omni: {
     title: "Omni",
-    core: "Integration and completion.",
-    gifts: "Wholeness, synthesis, embodied peace, quiet mastery, sacred closure.",
-    ideal: "Endings, gratitude, integration, restorative stillness, blessing the next cycle.",
-    affirmation: "I am whole. I am ready.",
+    core: "Wholeness, coherency, unity, being guided through the light and beyond the physical.",
+    gifts: "Sovereign presence • Quiet mastery • Sacred closure • Embodied peace • The still point where ALL Rays unite in cohesion and coherency as one.",
+    ideal:
+      "Honoring the moments where your intentional aligned actions have led you to be at this point in time as who you are now, peaceful and present. It is where the intentions and actions undergone culminate in coherency. Integration of all frequencies, gratitude for the journey, restorative stillness, blessing the next cycle.",
+    affirmation: "We are whole. We are complete as we are now. We unite as one.",
   },
 };
 
@@ -3499,7 +3502,7 @@ function SecretLarbSanctum({
               <div className="mt-3 space-y-1 text-sm text-zinc-300">
                 <div>
                   {rayWindowTimes
-                    ? `${rayWindowTimes.start.aut} → ${rayWindowTimes.end.aut} UHT`
+                    ? `${rayWindowTimes.start.aut} → ${rayWindowTimes.end.aut} UHS`
                     : "Timing data pending"}
                 </div>
                 <div className="text-xs text-zinc-400">
@@ -5178,25 +5181,6 @@ export default function AUTClock() {
     [lunaPhaseAngle]
   );
 
-  // Sacred Luna Cycle data — cycle number, threshold (1-12), year, and resonant Ray
-  // Epoch = March 26, 0005 CE — New Moon Hybrid Solar Eclipse, Red Ray Aries
-  const lunaCycleData = useMemo(() => {
-    const SACRED_LUNA_EPOCH = new Date("0005-03-26T00:00:00Z");
-    const daysSinceEpoch = (dialDate.getTime() - SACRED_LUNA_EPOCH.getTime()) / (1000 * 60 * 60 * 24);
-    const totalCycles = Math.floor(daysSinceEpoch / SYNODIC_MONTH_DAYS);
-    const cycleNumber = totalCycles + 1;
-    const moonThreshold = ((totalCycles % 12) + 12) % 12 + 1;
-    const lunaYear = Math.floor(totalCycles / 12) + 1;
-    const thresholdRay = LUNA_RAY_WINDOWS[(moonThreshold - 1) % 12];
-    return {
-      cycleNumber,
-      moonThreshold,
-      lunaYear,
-      thresholdRay,
-      epochLabel: "March 26, 0005 CE · New Moon Hybrid Solar Eclipse",
-    };
-  }, [dialDate]);
-
   // Luna dial segments — same orientation as Sol (interconnected).
   // The offset is identical to the Sol dial so both wheels share the same sacred geometry.
   const lunaDialSegments = useMemo(() => {
@@ -5707,7 +5691,7 @@ export default function AUTClock() {
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center">
               <h1 className="text-base sm:text-lg md:text-2xl font-semibold tracking-tight leading-tight whitespace-nowrap">
-                Universal Heartlight Time &amp; Tools
+                Universal Heartlight System
               </h1>
             </div>
             
@@ -5990,6 +5974,143 @@ export default function AUTClock() {
                 </div>
               </div>
             )}
+          </section>
+        )}
+
+        {/* Credit of Sources */}
+        {activePanel === "credits" && (
+          <section className="themed-card p-5 space-y-6">
+            <div className="flex flex-col gap-1">
+              <div className="text-sm uppercase tracking-wide text-zinc-400">Credit of Sources</div>
+              <p className="text-xs text-zinc-400">
+                Transparency honors every being and source that contributed to this creation.
+              </p>
+            </div>
+
+            {/* Image Credits */}
+            <div className="themed-subcard p-4 space-y-3">
+              <div className="text-xs uppercase tracking-wide text-zinc-400">Image Credits</div>
+              <div className="space-y-2 text-sm text-zinc-300">
+                <div>
+                  <span className="font-semibold text-zinc-100">Polaris North Star</span>
+                  {" — "}
+                  <a href="https://www.constellation-guide.com/polaris-the-north-star/" target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline">Constellation Guide</a>
+                  {" · Original credit: NASA, ESA, N. Evans (Harvard-Smithsonian CfA), and H. Bond (STScI)"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Planet images (Sun, Moon, Earth, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune, Pluto)</span>
+                  {" — /hsm-planets/ directory · Source to be confirmed"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Ray Key image</span>
+                  {" — Original creation by Zaria Morphoenix"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Compass toggle image</span>
+                  {" — Original creation by Zaria Morphoenix"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Atlas Island Logo</span>
+                  {" — Original creation by Zaria Morphoenix"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Heartlightia Symbol</span>
+                  {" — Original creation by Zaria Morphoenix"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">UHS App Logo & Icons</span>
+                  {" — Original creation by Zaria Morphoenix · "}
+                  <a href="/UHS-logo.png" target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline">View</a>
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Heartlightia Symbol</span>
+                  {" — Original creation by Zaria Morphoenix"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Comet 3I Atlas data</span>
+                  {" — /comet_3I_ATLAS_2025-06_to_2026-03_12h.json · Source to be confirmed"}
+                </div>
+              </div>
+            </div>
+
+            {/* Frequency Inspiration */}
+            <div className="themed-subcard p-4 space-y-3">
+              <div className="text-xs uppercase tracking-wide text-zinc-400">Frequency Inspiration</div>
+              <div className="text-sm text-zinc-300">
+                <span className="font-semibold text-zinc-100">The Golden Future</span>
+                {" by Diana Cooper — Activating the Infinite Ray Frequencies of Universal Heartlight"}
+              </div>
+            </div>
+
+            {/* Typography */}
+            <div className="themed-subcard p-4 space-y-3">
+              <div className="text-xs uppercase tracking-wide text-zinc-400">Typography</div>
+              <div className="text-sm text-zinc-300">
+                <span className="font-semibold text-zinc-100">Alice Font</span>
+                {" — "}
+                <a href="https://fonts.google.com/specimen/Alice" target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline">Google Fonts</a>
+                {" · SIL Open Font License"}
+              </div>
+            </div>
+
+            {/* Engine & Library Credits */}
+            <div className="themed-subcard p-4 space-y-3">
+              <div className="text-xs uppercase tracking-wide text-zinc-400">Engine & Library Credits</div>
+              <div className="space-y-2 text-sm text-zinc-300">
+                <div>
+                  <span className="font-semibold text-zinc-100">Astronomy Engine</span>
+                  {" (v2.1.19) — by Don Cross · "}
+                  <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline">GitHub</a>
+                  {" · MIT License"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">React</span>
+                  {" (v19.1.1) — Meta · "}
+                  <a href="https://react.dev" target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline">react.dev</a>
+                  {" · MIT License"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Three.js</span>
+                  {" (v0.181.0) · "}
+                  <a href="https://threejs.org" target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline">threejs.org</a>
+                  {" · MIT License"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Vite</span>
+                  {" (v7.1.7) · "}
+                  <a href="https://vitejs.dev" target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline">vitejs.dev</a>
+                  {" · MIT License"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Tailwind CSS</span>
+                  {" (v3.4.18) · "}
+                  <a href="https://tailwindcss.com" target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline">tailwindcss.com</a>
+                  {" · MIT License"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Lucide React</span>
+                  {" (v1.31.0) · "}
+                  <a href="https://lucide.dev" target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline">lucide.dev</a>
+                  {" · ISC License"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">tz-lookup</span>
+                  {" (v6.1.25) · "}
+                  <a href="https://github.com/darkskyapp/tz-lookup" target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline">GitHub</a>
+                  {" · Apache 2.0 License"}
+                </div>
+              </div>
+            </div>
+
+            {/* Co-Creation Transparency */}
+            <div className="themed-subcard p-4 space-y-3">
+              <div className="text-xs uppercase tracking-wide text-zinc-400">Co-Creation Transparency</div>
+              <p className="text-sm text-zinc-300 leading-relaxed">
+                The Universal Heartlight System (UHS) is co-created with AI as a prototype model. This prototype explores the sacred intersection of astronomy, astrology, and Heartlight frequencies. For inquiries about co-creating the official model, please email{" "}
+                <a href="mailto:contact@heartlightia.com" className="text-sky-300 hover:text-sky-200 underline">contact@heartlightia.com</a>
+                .
+              </p>
+            </div>
           </section>
         )}
 
@@ -6526,12 +6647,12 @@ export default function AUTClock() {
                     }
                   />
                 </div>
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 pt-1">
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 pt-1">
                 <div />
-                <div className="text-center space-y-1 min-w-0">
+                <div className="text-center space-y-1 min-w-0 px-2">
                   <div className="text-xs uppercase tracking-wide text-zinc-400">Luna Ray Dial</div>
                   <div className="text-[10px] text-zinc-400">
-                    Our Moon's ecliptic journey through the 12 sacred Ray frequencies.
+                    Luna's journey through the Ray alignments
                   </div>
                   <div className="text-lg font-semibold" style={{ color: lunaActiveRay.color }}>
                     {lunaActiveRay.sign} {lunaActiveRay.symbol} {lunaActiveRay.name} Ray
@@ -6540,7 +6661,7 @@ export default function AUTClock() {
                     Luna Day {lunaColignyReading.day} of {lunaColignyReading.ciallos.active ? 32 : (lunaColignyReading.monthType === "MAT" ? 30 : 29)}{lunaColignyReading.ciallos.active && lunaColignyReading.day > 32 ? " · Threshold" : ""} of {lunaColignyReading.month.name}
                   </div>
                 </div>
-                <div className="flex items-center justify-end self-end pb-1">
+                <div className="flex items-center justify-end self-center px-1">
                   <button
                     type="button"
                     onClick={() => setDialOrientation((prev) => (prev === "heartlight" ? "zenith" : "heartlight"))}
@@ -6802,46 +6923,6 @@ export default function AUTClock() {
                   {moonPhaseName} · {moonIllumPct ?? "—"}% Illuminated
                 </div>
               </div>
-
-              {/* Luna Cycle / Threshold tracker — moved from Luna panel */}
-              <div className="themed-subcard p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <div className="text-xs uppercase tracking-wide text-zinc-400">
-                      Luna Cycle {lunaCycleData.cycleNumber.toLocaleString("en-US")}
-                    </div>
-                    <div className="text-sm text-zinc-300">
-                      Moon {lunaCycleData.moonThreshold} of 12 · Luna Year {lunaCycleData.lunaYear}
-                    </div>
-                    <div className="text-[10px] text-zinc-400">
-                      Epoch: {lunaCycleData.epochLabel}
-                    </div>
-                  </div>
-                  <div className="text-right space-y-0.5">
-                    <div className="text-xs uppercase tracking-wide text-zinc-400">Resonant Ray</div>
-                    <div className="text-sm font-semibold" style={{ color: lunaCycleData.thresholdRay.color }}>
-                      {lunaCycleData.thresholdRay.name} Ray
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {Array.from({ length: 12 }, (_, i) => {
-                    const isActive = i + 1 === lunaCycleData.moonThreshold;
-                    const ray = LUNA_RAY_WINDOWS[i];
-                    return (
-                      <div
-                        key={i}
-                        className="h-2 flex-1 rounded-full transition-colors"
-                        style={{
-                          backgroundColor: isActive ? ray.color : "#27272a",
-                          boxShadow: isActive ? `0 0 6px ${ray.color}66` : "none",
-                        }}
-                        title={`Moon ${i + 1}: ${ray.name} Ray`}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
             </div>
             )}
 
@@ -6884,12 +6965,12 @@ export default function AUTClock() {
                     }
                   />
                 </div>
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
                 <div />
-                <div className="text-center space-y-1 min-w-0">
+                <div className="text-center space-y-1 min-w-0 px-2">
                   <div className="text-xs uppercase tracking-wide text-zinc-400">Sol Ray Dial</div>
                   <div className="text-[10px] text-zinc-400">
-                    Our Sun's revolution through the 12 sacred Ray frequencies.
+                    Sol's revolution through the Ray alignments
                   </div>
                   {solZodiacPlacement && (
                     <div className="text-lg font-semibold" style={{ color: solZodiacPlacement.color }}>
@@ -6900,10 +6981,10 @@ export default function AUTClock() {
                     Active Cycle: <span className="underline decoration-dotted">{activeRay.name}</span>
                   </div>
                   <div className="text-[10px] uppercase tracking-wide text-zinc-400">
-                    Sol UHT <span className="text-sm text-zinc-300 tabular-nums">{smoothClock}</span>
+                    Sol UHS <span className="text-sm text-zinc-300 tabular-nums">{smoothClock}</span>
                   </div>
                 </div>
-                <div className="flex justify-end">
+                <div className="flex items-center justify-end self-center px-1">
                   <button
                     type="button"
                     onClick={() => setDialOrientation((prev) => (prev === "heartlight" ? "zenith" : "heartlight"))}
@@ -7172,7 +7253,7 @@ export default function AUTClock() {
                       Active Cycle: {activeRay.name}
                     </div>
                     <div className="flex items-baseline gap-3">
-                      <span className="text-[10px] uppercase tracking-wide text-zinc-400">Sol UHT</span>
+                      <span className="text-[10px] uppercase tracking-wide text-zinc-400">Sol UHS</span>
                       <span className="text-sm font-semibold text-zinc-100 tabular-nums">{smoothClock}</span>
                       {rayWindowTimes ? (
                         <span className="text-[10px] text-zinc-400">
@@ -7376,28 +7457,28 @@ export default function AUTClock() {
             <div className="space-y-3">
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-xl border border-zinc-700 bg-zinc-900/40 p-4">
-                <div className="text-sm text-zinc-400">Dawn (00:00 UHT)</div>
+                <div className="text-sm text-zinc-400">Dawn (00:00 UHS)</div>
                 <div className="text-xl font-semibold">{formatShortTime(data.sunriseLocal)}</div>
               </div>
               <div className="rounded-xl border border-zinc-700 bg-zinc-900/40 p-4">
-                <div className="text-sm text-zinc-400">Sol Zenith (03:00 UHT)</div>
+                <div className="text-sm text-zinc-400">Sol Zenith (03:00 UHS)</div>
                 <div className="text-xl font-semibold">{formatShortTime(data.solarNoonLocal)}</div>
               </div>
               <div className="rounded-xl border border-zinc-700 bg-zinc-900/40 p-4">
-                <div className="text-sm text-zinc-400">Dusk (06:00 UHT)</div>
+                <div className="text-sm text-zinc-400">Dusk (06:00 UHS)</div>
                 <div className="text-xl font-semibold">{formatShortTime(data.sunsetLocal)}</div>
               </div>
               <div className="rounded-xl border border-zinc-700 bg-zinc-900/40 p-4">
-                <div className="text-sm text-zinc-400">New Dawn (12:00 UHT)</div>
+                <div className="text-sm text-zinc-400">New Dawn (12:00 UHS)</div>
                 <div className="text-xl font-semibold">{formatShortTime(data.nextSunriseLocal)}</div>
               </div>
             </div>
             
             {/* Sol Ray Dial — How it Works */}
             <div className="mt-4 rounded-xl border border-zinc-700/40 bg-zinc-900/30 p-4">
-              <div className="text-xs uppercase tracking-wide text-zinc-400 mb-2">How Sol UHT &amp; the Ray Dial Flow</div>
+              <div className="text-xs uppercase tracking-wide text-zinc-400 mb-2">How Sol UHS &amp; the Ray Dial Flow</div>
               <p className="text-sm text-zinc-300 leading-relaxed">
-                Sol UHT maps your local day into a 12-hour sacred cycle. Dawn marks 00:00 UHT, Sol Zenith (highest Sun) is 03:00 UHT, Dusk is 06:00 UHT, and New Dawn resets the cycle at 12:00 UHT. Between these anchors, the 12 Ray windows flow in sequence, each carrying a unique frequency for your Heartlight to embody.
+                Sol UHS maps your local day into a 12-hour sacred cycle. Dawn marks 00:00 UHS, Sol Zenith (highest Sun) is 03:00 UHS, Dusk is 06:00 UHS, and New Dawn resets the cycle at 12:00 UHS. Between these anchors, the 12 Ray windows flow in sequence, each carrying a unique frequency for your Heartlight to embody.
               </p>
             </div>
             </div>
@@ -7411,8 +7492,6 @@ export default function AUTClock() {
             autDateLabel={autDateLabel}
             autEarthSolarCyclesLabel={autEarthSolarCycles}
             autLunarCyclesLabel={autLunarCycles}
-            lunaCycleLabel={lunaCycleData.cycleNumber.toLocaleString("en-US")}
-            lunaYearLabel={String(lunaCycleData.lunaYear)}
             lunaSolYearLabel={String(lunaSolSeason.lunaSolYear)}
             ciallosCyclePosition={lunaSolSeason.ciallosYearInCycle}
             ciallosNextYear={
@@ -7427,9 +7506,6 @@ export default function AUTClock() {
             lunaSolDateMonthName={lunaSolDate.monthName}
             lunaSolDateIsCiallos={lunaSolDate.isCiallos}
             lunaSolDateIsThresholdDay={lunaSolDate.isThresholdDay}
-            moonThresholdLabel={`Moon ${lunaCycleData.moonThreshold} of 12`}
-            resonantRayLabel={`${lunaCycleData.thresholdRay.name} Ray`}
-            resonantRayColor={lunaCycleData.thresholdRay.color}
             localTimeLabel={formatLongTime(now)}
             localDateLabel={localDateLabel}
             locationLabel={locationPrimary}
@@ -7605,13 +7681,13 @@ export default function AUTClock() {
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
               <div className="uppercase tracking-wide text-amber-200/70">Dawn</div>
-              <div className="text-xs text-amber-200/60 mt-0.5">Sol UHT</div>
+              <div className="text-xs text-amber-200/60 mt-0.5">Sol UHS</div>
               <div className="text-3xl font-semibold text-amber-100">{solRiseAut}</div>
               <div className="text-xs text-amber-100/80">Local {solRiseLocal}</div>
             </div>
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
               <div className="uppercase tracking-wide text-amber-200/70">Sol Zenith</div>
-              <div className="text-xs text-amber-200/60 mt-0.5">Sol UHT</div>
+              <div className="text-xs text-amber-200/60 mt-0.5">Sol UHS</div>
               <div className="text-3xl font-semibold text-amber-100">{solTransitAut}</div>
               <div className="text-xs text-amber-100/80">
                 Local {solTransitLocal} • Alt {solTransitAltStr}
@@ -7619,7 +7695,7 @@ export default function AUTClock() {
             </div>
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
               <div className="uppercase tracking-wide text-amber-200/70">Dusk</div>
-              <div className="text-xs text-amber-200/60 mt-0.5">Sol UHT</div>
+              <div className="text-xs text-amber-200/60 mt-0.5">Sol UHS</div>
               <div className="text-3xl font-semibold text-amber-100">{solSetAut}</div>
               <div className="text-xs text-amber-100/80">Local {solSetLocal}</div>
             </div>
@@ -7674,6 +7750,57 @@ export default function AUTClock() {
                   ? " · Threshold Day ✨"
                   : " · Ciallos")}
               </span>
+            </div>
+          </div>
+
+          {/* Luna Ray Frequency — current Luna sign + Ray */}
+          {lunaMoonRayInfo && (
+            <div className="rounded-xl border border-zinc-700/40 bg-zinc-900/30 p-4 space-y-2">
+              <div className="text-xs uppercase tracking-wide text-zinc-400">Luna Ray Frequency</div>
+              <div className="flex items-center gap-3">
+                <span className="text-3xl">{lunaMoonRayInfo.zodiacSymbol}</span>
+                <div>
+                  <div className="text-lg font-semibold" style={{ color: lunaMoonRayInfo.color }}>
+                    {lunaMoonRayInfo.zodiacSign} {lunaMoonRayInfo.name} Ray
+                  </div>
+                  <div className="text-sm text-zinc-300">
+                    {lunaMoonRayInfo.longitude.toFixed(1)}° ecliptic · {Math.round(lunaRayProgress * 100)}% through {lunaMoonRayInfo.zodiacSign}
+                  </div>
+                </div>
+              </div>
+              {RAY_READINGS[lunaMoonRayInfo.name] && (
+                <div className="space-y-1 text-sm leading-relaxed text-zinc-200">
+                  <div><span className="font-semibold text-zinc-100">Core: </span>{RAY_READINGS[lunaMoonRayInfo.name].core}</div>
+                  <div><span className="font-semibold text-zinc-100">Gifts: </span>{RAY_READINGS[lunaMoonRayInfo.name].gifts}</div>
+                  <div><span className="font-semibold text-zinc-100">Ideal: </span>{RAY_READINGS[lunaMoonRayInfo.name].ideal}</div>
+                  <div><span className="font-semibold text-zinc-100">Affirmation: </span>{RAY_READINGS[lunaMoonRayInfo.name].affirmation}</div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Luna Ray Threshold — current Luna Month + Ray flow */}
+          <div className="rounded-xl border border-zinc-700/40 bg-zinc-900/30 p-4 space-y-2">
+            <div className="text-xs uppercase tracking-wide text-zinc-400">Luna Ray Threshold</div>
+            <div className="text-base font-semibold text-zinc-50">
+              Luna Day {lunaColignyReading.day} of {lunaColignyReading.ciallos.active ? 32 : (lunaColignyReading.monthType === "MAT" ? 30 : 29)}{lunaColignyReading.ciallos.active && lunaColignyReading.day > 32 ? " · Threshold" : ""} of {lunaColignyReading.month.name}
+            </div>
+            <div className="text-sm text-zinc-300">
+              {lunaColignyReading.month.meaning}
+            </div>
+            <div className="text-xs text-zinc-400">
+              <span style={{ color: lunaColignyReading.ciallos.active ? "#C0C0E8" : lunaColignyReading.month.fromColor }}>{lunaColignyReading.ciallos.active ? "Silver" : lunaColignyReading.month.fromRay}</span> flowing into <span style={{ color: lunaColignyReading.ciallos.active ? "#D4AF37" : lunaColignyReading.month.toColor }}>{lunaColignyReading.ciallos.active ? "Gold" : lunaColignyReading.month.toRay}</span> · {lunaColignyReading.monthType}
+            </div>
+            <div className="text-xs text-zinc-400">
+              Last New Moon: {lunaColignyReading.lunationStart.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+            </div>
+            {lunaColignyReading.nextNewMoon && (
+              <div className="text-xs text-zinc-400">
+                Next New Moon: {lunaColignyReading.nextNewMoon.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+              </div>
+            )}
+            <div className="text-sm text-cyan-200 pt-1">
+              {moonPhaseName} · {moonIllumPct ?? "—"}% Illuminated
             </div>
           </div>
 
@@ -7811,20 +7938,20 @@ export default function AUTClock() {
           <div className="grid gap-4 md:grid-cols-3">
             <div className="rounded-xl border border-zinc-700 bg-zinc-900/40 p-4">
               <div className="text-sm text-zinc-400">Luna Rise</div>
-              <div className="text-xs text-zinc-500 mt-0.5">Luna UHT</div>
+              <div className="text-xs text-zinc-500 mt-0.5">Luna UHS</div>
               <div className="text-3xl font-semibold">{moonRiseAut}</div>
               <div className="text-xs text-zinc-400">Local {moonRiseLocal}</div>
             </div>
             <div className="rounded-xl border border-zinc-700 bg-zinc-900/40 p-4">
               <div className="text-sm text-zinc-400">Luna Zenith</div>
-              <div className="text-xs text-zinc-500 mt-0.5">Luna UHT</div>
+              <div className="text-xs text-zinc-500 mt-0.5">Luna UHS</div>
               <div className="text-3xl font-semibold">{moonTransitAut}</div>
               <div className="text-xs text-zinc-400">Local {moonTransitLocal}</div>
               <div className="text-xs text-zinc-400">Alt {moonTransitAltStr}</div>
             </div>
             <div className="rounded-xl border border-zinc-700 bg-zinc-900/40 p-4">
               <div className="text-sm text-zinc-400">Luna Set</div>
-              <div className="text-xs text-zinc-500 mt-0.5">Luna UHT</div>
+              <div className="text-xs text-zinc-500 mt-0.5">Luna UHS</div>
               <div className="text-3xl font-semibold">{moonSetAut}</div>
               <div className="text-xs text-zinc-400">Local {moonSetLocal}</div>
             </div>
@@ -8264,7 +8391,7 @@ export default function AUTClock() {
               <div className="space-y-0.5">
                 <div className="text-xs uppercase tracking-wide text-indigo-200/80">Preview</div>
                 <div className="text-sm text-slate-100">
-                  Date + UHT time drive the wheel and labels below.
+                  Date + UHS time drive the wheel and labels below.
                 </div>
               </div>
               <button
@@ -8407,7 +8534,7 @@ export default function AUTClock() {
               </svg>
             </div>
             <div className="text-xs text-slate-300 text-center max-w-2xl">
-              12-hour UHT shifts (sunrise→sunset, sunset→next sunrise), flowing in order from Saturday dawn
+              12-hour UHS shifts (sunrise→sunset, sunset→next sunrise), flowing in order from Saturday dawn
               through Friday night.
             </div>
           </div>
@@ -8433,7 +8560,7 @@ export default function AUTClock() {
                       <div className="ray-pill-dot" style={{ background: headerBg }} aria-hidden="true" />
                       <div className="flex flex-col leading-tight">
                         <span className="ray-pill-title">{day.dayLabel}</span>
-                        <span className="ray-pill-time">00:00 → 12:00 UHT (one sacred cycle)</span>
+                        <span className="ray-pill-time">00:00 → 12:00 UHS (one sacred cycle)</span>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -8477,7 +8604,7 @@ export default function AUTClock() {
                                   {reading?.body ?? cycle.description}
                                 </p>
                                 <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">
-                                  Local 00:00 → 12:00 UHT
+                                  Local 00:00 → 12:00 UHS
                                 </div>
                               </div>
                             </div>
@@ -8541,11 +8668,11 @@ export default function AUTClock() {
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
               <span className="uppercase tracking-wide">Sol Ray Dial Cycle</span>
               <span className="text-slate-200">
-                UHT {rayWindowTimes?.start.aut} → {rayWindowTimes?.end.aut} • Local {rayWindowTimes?.start.local} → {rayWindowTimes?.end.local}
+                UHS {rayWindowTimes?.start.aut} → {rayWindowTimes?.end.aut} • Local {rayWindowTimes?.start.local} → {rayWindowTimes?.end.local}
               </span>
               {data.dayLenMin > 0 && (
                 <span className="text-zinc-500">
-                  1 UHT sec = {data.autHours < 6 ? (data.dayLenMin / 360).toFixed(2) : (data.nightLenMin / 360).toFixed(2)} real sec
+                  1 UHS sec = {data.autHours < 6 ? (data.dayLenMin / 360).toFixed(2) : (data.nightLenMin / 360).toFixed(2)} real sec
                 </span>
               )}
             </div>
@@ -8577,7 +8704,7 @@ export default function AUTClock() {
               </span>
             </div>
             <p className="text-sm text-slate-300">
-              The UHT Sol Ray Dial follows the flow of the Ray frequencies throughout our Sun's solar cycle.
+              The UHS Sol Ray Dial follows the flow of the Ray frequencies throughout our Sun's solar cycle.
             </p>
           </div>
 
@@ -8607,7 +8734,7 @@ export default function AUTClock() {
                   </p>
                 )}
                 <div className="text-xs text-slate-400">
-                  UHT {rayWindowTimes?.start.aut} → {rayWindowTimes?.end.aut} • Local {rayWindowTimes?.start.local} → {rayWindowTimes?.end.local}
+                  UHS {rayWindowTimes?.start.aut} → {rayWindowTimes?.end.aut} • Local {rayWindowTimes?.start.local} → {rayWindowTimes?.end.local}
                 </div>
               </div>
             </div>
@@ -8634,7 +8761,7 @@ export default function AUTClock() {
                       <div>
                         <div className="text-sm font-semibold text-zinc-100">{win.name}</div>
                         <div className="text-[11px] uppercase tracking-[0.18em] text-zinc-400">
-                          UHT {win.window.start.aut} → {win.window.end.aut} • Local {win.window.start.local} → {win.window.end.local}
+                          UHS {win.window.start.aut} → {win.window.end.aut} • Local {win.window.start.local} → {win.window.end.local}
                         </div>
                       </div>
                     </div>
@@ -8723,7 +8850,7 @@ export default function AUTClock() {
                       <div>
                         <div className="text-sm font-semibold text-slate-100">{day.dayLabel}</div>
                         <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">
-                          00:00 → 12:00 UHT
+                          00:00 → 12:00 UHS
                         </div>
                       </div>
                     </div>
@@ -8768,7 +8895,7 @@ export default function AUTClock() {
                                   {reading?.body ?? cycle.description}
                                 </p>
                                 <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">
-                                  Local 00:00 → 12:00 UHT
+                                  Local 00:00 → 12:00 UHS
                                 </div>
                               </div>
                             </div>
@@ -8929,7 +9056,7 @@ export default function AUTClock() {
             ) : zipStatus === "error" && zipError ? (
               <span className="text-rose-400">{zipError}</span>
             ) : (
-              <span className="text-zinc-500">Type any city or postal code anywhere in the world. Click a result to set your Universal Heartlight Time location.</span>
+              <span className="text-zinc-500">Type any city or postal code anywhere in the world. Click a result to set your Universal Heartlight System location.</span>
             )}
           </div>
           <p className="text-xs text-zinc-400">
@@ -9007,7 +9134,7 @@ if (typeof window !== "undefined" && RUN_TESTS) {
   const idx1 = rayIndexForAUT(0.5); // Red
   const idx2 = rayIndexForAUT(9.5); // Omni now 9–10
   const idx3 = rayIndexForAUT(11.9); // ALL
-  console.assert(RAY_WINDOWS[idx1].name === "Red", "00:30 UHT should be Red");
-  console.assert(RAY_WINDOWS[idx2].name.includes("Omni"), "09:30 UHT should be Omni");
-  console.assert(RAY_WINDOWS[idx3].name === "ALL", "11:54 UHT should be ALL");
+  console.assert(RAY_WINDOWS[idx1].name === "Red", "00:30 UHS should be Red");
+  console.assert(RAY_WINDOWS[idx2].name.includes("Omni"), "09:30 UHS should be Omni");
+  console.assert(RAY_WINDOWS[idx3].name === "ALL", "11:54 UHS should be ALL");
 }

@@ -34,8 +34,6 @@ export type CosmicCalendarPanelProps = {
   autDateLabel?: string;
   autEarthSolarCyclesLabel?: string;
   autLunarCyclesLabel?: string;
-  lunaCycleLabel?: string;
-  lunaYearLabel?: string;
   lunaSolYearLabel?: string;
   ciallosCyclePosition?: number;
   ciallosNextYear?: string;
@@ -44,9 +42,6 @@ export type CosmicCalendarPanelProps = {
   lunaSolDateMonthName?: string;
   lunaSolDateIsCiallos?: boolean;
   lunaSolDateIsThresholdDay?: boolean;
-  moonThresholdLabel?: string;
-  resonantRayLabel?: string;
-  resonantRayColor?: string;
   localTimeLabel?: string;
   localDateLabel?: string;
   locationLabel?: string;
@@ -60,8 +55,6 @@ export function CosmicCalendarPanel({
   autDateLabel,
   autEarthSolarCyclesLabel,
   autLunarCyclesLabel,
-  lunaCycleLabel,
-  lunaYearLabel,
   lunaSolYearLabel,
   ciallosCyclePosition,
   ciallosNextYear,
@@ -70,9 +63,6 @@ export function CosmicCalendarPanel({
   lunaSolDateMonthName,
   lunaSolDateIsCiallos,
   lunaSolDateIsThresholdDay,
-  moonThresholdLabel,
-  resonantRayLabel,
-  resonantRayColor,
   localTimeLabel,
   localDateLabel,
   locationLabel,
@@ -88,8 +78,8 @@ export function CosmicCalendarPanel({
               Cosmic Calendar
             </div>
             <p className="text-[12px] leading-relaxed text-slate-300 sm:text-xs">
-              Creation of ALL set as UHT Year 0. Present moment sits at UHT Year {formatWhole(presentAutYear)} — all
-               milestones below use whole-number years and UHT-style epoch labels.
+              Creation of ALL set as UHS Year 0. Present moment sits at UHS Year {formatWhole(presentAutYear)} — all
+               milestones below use whole-number years and UHS-style epoch labels.
             </p>
           </div>
           <div className="rounded-xl border border-indigo-400/40 bg-indigo-500/10 px-4 py-3 text-indigo-50 shadow-inner shadow-black/30 sm:px-5">
@@ -97,7 +87,7 @@ export function CosmicCalendarPanel({
               Origin Anchor
             </div>
             <div className="text-sm font-semibold sm:text-base">{originLabel}</div>
-            <div className="text-[10px] text-indigo-200 sm:text-[11px]">UHT Year 0 → {formatWhole(presentAutYear)}</div>
+            <div className="text-[10px] text-indigo-200 sm:text-[11px]">UHS Year 0 → {formatWhole(presentAutYear)}</div>
           </div>
         </div>
 
@@ -105,22 +95,22 @@ export function CosmicCalendarPanel({
           <div className="grid gap-3 md:grid-cols-2">
             <div className="rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-3 shadow-inner shadow-black/30 sm:px-5">
               <div className="text-[10px] uppercase tracking-[0.16em] text-emerald-200/80 sm:text-[11px] sm:tracking-[0.2em]">
-                Current UHT
+                Current UHS
               </div>
               <div className="flex flex-wrap items-baseline gap-2 sm:gap-3">
                 <div className="text-xl font-semibold text-emerald-50 tabular-nums sm:text-2xl">{autClock ?? "—"}</div>
                 <div className="text-[10px] text-emerald-200 uppercase tracking-[0.16em] sm:text-[11px] sm:tracking-[0.18em]">
-                  {autDateLabel ?? "UHT date (sunrise anchored)"}
+                  {autDateLabel ?? "UHS date (sunrise anchored)"}
                 </div>
               </div>
               {autDateLabel ? (
                 <div className="mt-1 text-[12px] text-emerald-100 sm:text-[13px]">
-                  UHT Date: <span className="font-semibold">{autDateLabel}</span>
+                  UHS Date: <span className="font-semibold">{autDateLabel}</span>
                 </div>
               ) : null}
               {autLunarCyclesLabel ? (
                 <div className="text-[12px] text-emerald-100 sm:text-[13px]">
-                  UHT-M (Moon cycles since formation):{" "}
+                  UHS-M (Moon cycles since formation):{" "}
                   <span className="font-semibold">{autLunarCyclesLabel}</span>
                 </div>
               ) : null}
@@ -144,7 +134,7 @@ export function CosmicCalendarPanel({
         <article className="themed-subcard p-4 space-y-2">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="text-xs uppercase tracking-[0.24em] text-amber-200/80">UHT-E-S Cycle</div>
+              <div className="text-xs uppercase tracking-[0.24em] text-amber-200/80">UHS-E-S Cycle</div>
               <div className="text-3xl font-semibold text-white tabular-nums">{autEarthSolarCyclesLabel}</div>
             </div>
             <span className="rounded-full border border-amber-300/50 bg-amber-500/15 px-3 py-1 text-[11px] uppercase tracking-wide text-amber-100">
@@ -152,7 +142,7 @@ export function CosmicCalendarPanel({
             </span>
           </div>
           <p className="text-sm leading-relaxed text-slate-200">
-            Earth revolutions around the Sun since Earth solidified (~4.54B years ago). One UHT-E-S cycle equals one
+            Earth revolutions around the Sun since Earth solidified (~4.54B years ago). One UHS-E-S cycle equals one
             Earth year orbit — a whole-number tally of how many trips Earth has completed around Sol.
           </p>
         </article>
@@ -162,7 +152,7 @@ export function CosmicCalendarPanel({
         <article className="themed-subcard p-4 space-y-2">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="text-xs uppercase tracking-[0.24em] text-indigo-200/80">UHT-M Cycle</div>
+              <div className="text-xs uppercase tracking-[0.24em] text-indigo-200/80">UHS-M Cycle</div>
               <div className="text-3xl font-semibold text-white tabular-nums">{autLunarCyclesLabel}</div>
             </div>
             <span className="rounded-full border border-indigo-300/50 bg-indigo-500/15 px-3 py-1 text-[11px] uppercase tracking-wide text-indigo-100">
@@ -171,32 +161,19 @@ export function CosmicCalendarPanel({
           </div>
           <p className="text-sm leading-relaxed text-slate-200">
             Cumulative synodic lunar cycles (New Moon → New Moon) since Moon formation. Anchor ≈4.51B years ago; mean
-            synodic month 29.530588853 days. Creation of ALL sets UHT Year 0; UHT-M tracks the Moon's journey across
+            synodic month 29.530588853 days. Creation of ALL sets UHS Year 0; UHS-M tracks the Moon's journey across
             that cosmic span.
           </p>
         </article>
       ) : null}
 
-      {(lunaCycleLabel || lunaYearLabel || lunaSolYearLabel) ? (
+      {lunaSolYearLabel ? (
         <article className="themed-subcard p-4 space-y-2">
           <div className="flex items-center justify-between gap-3">
             <div>
               <div className="text-xs uppercase tracking-[0.24em] text-cyan-200/80">Luna Sol Year</div>
-              <div className="text-3xl font-semibold text-white tabular-nums">{lunaSolYearLabel ?? lunaYearLabel ?? "—"}</div>
+              <div className="text-3xl font-semibold text-white tabular-nums">{lunaSolYearLabel}</div>
             </div>
-            <span className="rounded-full border border-cyan-300/50 bg-cyan-500/15 px-3 py-1 text-[11px] uppercase tracking-wide text-cyan-100">
-              {moonThresholdLabel ?? "Moon — of 12"}
-            </span>
-          </div>
-          <div className="flex items-center gap-2 text-sm text-slate-200">
-            <span>Luna Cycle:</span>
-            <span className="font-semibold">{lunaCycleLabel ?? "—"}</span>
-            {resonantRayLabel && resonantRayColor ? (
-              <span className="inline-flex items-center gap-1">
-                <span className="text-slate-400">· Resonant Ray:</span>
-                <span className="font-semibold" style={{ color: resonantRayColor }}>{resonantRayLabel}</span>
-              </span>
-            ) : null}
           </div>
 
           {/* Luna Sol Date — Month/Day/MonthTotal/Year */}
@@ -242,13 +219,6 @@ export function CosmicCalendarPanel({
             </div>
           ) : null}
 
-          {/* Pure lunar year shown as secondary reference */}
-          {lunaYearLabel && lunaSolYearLabel ? (
-            <div className="text-[11px] text-slate-400">
-              Pure lunar count (12 synodic months / year): Luna Year {lunaYearLabel} · Solar-anchored: Luna Sol Year {lunaSolYearLabel}
-            </div>
-          ) : null}
-
           <p className="text-sm leading-relaxed text-slate-200">
             Sacred 12-Ray lunar canon anchored to March 26, 0005 CE, a New Moon Hybrid Solar Eclipse in Aries.
             The Vernal Equinox of that year arrived around March 23-24 in the Julian calendar, placing this epoch 2-3 days after the celestial gate opened.
@@ -278,7 +248,7 @@ export function CosmicCalendarPanel({
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-lg border border-white/10 bg-black/10 px-3 py-2">
                 <div className="text-[10px] uppercase tracking-[0.14em] text-slate-400 sm:text-[11px] sm:tracking-wide">
-                  UHT Year
+                  UHS Year
                 </div>
                 <div className="text-sm font-semibold text-white sm:text-base">{formatWhole(entry.sinceOrigin)}</div>
                 <div className="text-[10px] text-slate-500 sm:text-[11px]">since Creation of ALL</div>

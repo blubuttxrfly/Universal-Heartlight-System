@@ -205,7 +205,7 @@ export default function GaiaRayDial({ lat, lon, sunriseDate, sunsetDate, now, or
         <div />
         <div className="text-center space-y-1 min-w-0">
           <div className="text-xs uppercase tracking-wide text-zinc-400">
-            Astro Gaia Ray Dial
+            Polaris Ray Dial
           </div>
           <div className="text-[10px] text-zinc-400">
             The Ray Key tracks your zenith, the ecliptic point directly overhead.

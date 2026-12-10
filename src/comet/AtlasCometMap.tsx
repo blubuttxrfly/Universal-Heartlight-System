@@ -978,7 +978,9 @@ function HeartlightSystemMap() {
       byBody.set(placement.body, placement);
     });
 
-    return BODY_ORDER.map((body) => {
+    return BODY_ORDER
+      .filter((body) => !(mode === "geocentric" && body === "Earth"))
+      .map((body) => {
         const placement = byBody.get(body);
         if (!placement) {
           return null;
@@ -1871,7 +1873,6 @@ function HeartlightSystemMap() {
                     <div>β: Geocentric ecliptic latitude — degrees above/below the ecliptic plane from Earth.</div>
                     <div>Δ: Distance from Earth in AU. Earth is the Heartlight center of this frame — its own distance is 0.</div>
                     <div>Sign symbol &amp; name: Zodiac sector containing the body at this moment.</div>
-                    <div>Earth: Faces the anti-solar point (Sun λ + 180°), the star field Earth gazes toward.</div>
                   </div>
                   <p className="mt-2 text-slate-200">
                     In the Gaian view, Earth is the center of our Universe&apos;s Heartlight. The zodiac wraps around her, and all bodies are measured from her sacred soil. Earth faces the star field opposite our Sun — the window through which Gaia gazes into the cosmos.

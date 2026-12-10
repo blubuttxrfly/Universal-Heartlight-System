@@ -557,7 +557,7 @@ export function computeWheelGates(date: Date, hemisphere: Hemisphere): WheelGate
     {
       name: "Samhain",
       celticName: "Samhain",
-      meaning: "Summer's end, the veil thins",
+      meaning: "The veil thins, the ancestors draw near, the wheel turns within",
       rayName: "Violet",
       rayColor: "#8b5cf6",
       date: midpoint(sep_equinox.date, dec_solstice.date),

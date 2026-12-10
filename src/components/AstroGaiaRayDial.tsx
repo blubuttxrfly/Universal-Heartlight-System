@@ -4,29 +4,18 @@ import {
   ZODIAC_HUES,
   ZODIAC_RAY_NAMES,
   ZODIAC_RAY_ESSENCE,
+  ZODIAC_SIGNS,
 } from "../lib/extendedChart";
-import { computeZenith, computeLiveAlignments } from "../lib/gaiaSolAlignments";
+import { computeZenith } from "../lib/gaiaSolAlignments";
 
 /* ───────────────────────────────────────────────────────────
-   Astro Gaia Ray Dial
-   A Polaris-anchored Ray Dial with 8 planetary bodies
+   Polaris Ray Dial
+   A zenith-tracking Ray Dial with 8 planetary bodies
    traveling along their own dedicated ecliptic orbit rings.
-   Polaris is the computational orientation axis — the zodiac
-   wheel turns beneath the fixed north star.
+   The zodiac wheel turns beneath the fixed north star.
    ─────────────────────────────────────────────────────────── */
 
 const DEG2RAD = Math.PI / 180;
-
-/* ── Polaris constants ──────────────────────────────────────
-   Polaris (Alpha Ursae Minoris):
-     RA  = 2h 31m 49s = 2.5303 hours = 37.954 degrees
-     Dec = +89° 15′ 50″ = +89.264 degrees
-   In ecliptic coordinates, the north celestial pole projects
-   to approximately ecliptic longitude 90° at very high
-   ecliptic latitude. For the 2D dial, Polaris anchors the
-   "north" position (top) as the fixed pivot point. */
-const POLARIS_RA_HOURS = 2.5303;
-const POLARIS_DEC_DEG = 89.264;
 
 /* ── Geocentric ecliptic longitude (astrologically correct) ──
    Uses GeoVector + Ecliptic to get the planet's position as seen
@@ -157,28 +146,6 @@ function colorForRayAngle(
   return lerpColor(ordered[idx].color, ordered[nextIdx].color, t - idx);
 }
 
-/* ── Polaris anchor computation ─────────────────────────────
-   Polaris is at the north celestial pole. In the dial's 2D
-   projection, it sits at the "north" position (top, -PI/2).
-   The dial rotation in Zenith mode is anchored to how far the
-   current zenith has rotated from Polaris's meridian, making
-   Polaris the true orientation axis.
-
-   The hour angle of Polaris tells us how far the sky has rotated
-   from the pole star. We use this to drive the dial rotation. */
-function polarisHourAngle(date: Date, lonDeg: number): number {
-  // LST in degrees
-  const time = Astronomy.MakeTime(date);
-  const d = time.tt;
-  const gmst = ((280.46061837 + 360.98564736629 * d) % 360 + 360) % 360;
-  const lst = ((gmst + lonDeg) % 360 + 360) % 360;
-  // Polaris RA in degrees
-  const polarisRADeg = POLARIS_RA_HOURS * 15; // 37.954°
-  // Hour angle = LST - RA (in degrees), then convert to [0, 360)
-  const ha = ((lst - polarisRADeg) % 360 + 360) % 360;
-  return ha;
-}
-
 /* ── Types ────────────────────────────────────────────────── */
 type Props = {
   lat: number;
@@ -200,9 +167,6 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
   const gaiaRay = GAIA_RAY_WINDOWS[gaiaRayIndex];
   const rayProgress = (zenith.longitude % 30) / 30;
 
-  /* ── Live Local Astro Ray Alignments ── */
-  const liveChart = useMemo(() => computeLiveAlignments(lat, lon, date), [lat, lon, date]);
-
   /* ── Dawn & Dusk zenith alignments ── */
   const dawnFacing = useMemo(
     () => (sunriseDate ? computeZenith(sunriseDate, lat, lon) : null),
@@ -213,14 +177,6 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
     [sunsetDate, lat, lon]
   );
 
-  /* ── Polaris anchor: dial rotation driven by Polaris hour angle ──
-     In Zenith mode, the dial rotates so the current zenith sign
-     aligns to the top, but the rotation is computed relative to
-     Polaris's hour angle, making Polaris the computational axis.
-     The hour angle of Polaris tells us how far the sky has turned
-     from the pole star. We convert this to a rotation angle. */
-  const polarisHA = useMemo(() => polarisHourAngle(date, lon), [date, lon]);
-
   /* Zenith screen angle: where the zenith sign sits on the unrotated dial */
   const activeSegment = useMemo(() => {
     const startAngle =
@@ -230,18 +186,9 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
 
   const pointerAngle = activeSegment.startAngle + rayProgress * SEGMENT_ANGLE;
 
-  /* Polaris-anchored rotation: in zenith mode, rotate so the pointer
-     (zenith position) aligns to the top. The rotation is equivalent
-     to the negative of the pointer angle offset, but we express it
-     through the Polaris hour angle to establish the computational
-     relationship. The HA of Polaris measures the same daily rotation
-     as the zenith's movement through signs. */
+  /* Zenith rotation: in zenith mode, rotate so the pointer
+     (zenith position) aligns to the top. */
   const polarisRotationDeg = useMemo(() => {
-    // The dial rotation that brings the zenith to the top
-    // is the same rotation that brings Polaris's meridian to 0°.
-    // We use -(pointerAngle + PI/2) converted to degrees, which
-    // equals the negative hour angle of Polaris projected onto
-    // the ecliptic dial.
     const dialRotation = -(pointerAngle * 180) / Math.PI - 90;
     return dialRotation;
   }, [pointerAngle]);
@@ -307,42 +254,25 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
     });
   }, [date]);
 
-  /* ── Colatitude: angular distance from Polaris to Zenith ──
-     Polaris is at Dec +89.264°, effectively at the celestial pole.
-     The angular distance from Polaris to the observer's zenith is:
-       cos(d) = sin(dec_polaris) * sin(lat) + cos(dec_polaris) * cos(lat) * cos(HA)
-     Since Polaris is very close to the pole (Dec ~89.26°), this
-     simplifies to approximately (90° - lat), the colatitude.
-     We compute the exact value for precision. */
-  const colatitudeDeg = useMemo(() => {
-    const polarisDecRad = POLARIS_DEC_DEG * DEG2RAD;
-    const latRad = lat * DEG2RAD;
-    const haRad = polarisHA * DEG2RAD;
-    const cosD =
-      Math.sin(polarisDecRad) * Math.sin(latRad) +
-      Math.cos(polarisDecRad) * Math.cos(latRad) * Math.cos(haRad);
-    const d = Math.acos(Math.max(-1, Math.min(1, cosD))) / DEG2RAD;
-    return d;
-  }, [lat, polarisHA]);
   const polarisPosition = polarToCartesian(RING_OUTER + 18, -Math.PI / 2);
 
   return (
     <div className="mx-auto w-full space-y-4">
       {/* Header + compass toggle */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 pt-1">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 pt-1">
         <div />
-        <div className="text-center space-y-1 min-w-0">
+        <div className="text-center space-y-1 min-w-0 px-2">
           <div className="text-xs uppercase tracking-wide text-zinc-400">
-            Astro Gaia Ray Dial
+            Polaris Ray Dial
           </div>
           <div className="text-[10px] text-zinc-400">
-            Polaris-anchored ecliptic wheel · 8 planetary deities travel the sacred Ray frequencies
+            Astrological & Planetary alignment centering Polaris
           </div>
           <div className="text-lg font-semibold" style={{ color: gaiaRay.color }}>
             {gaiaRay.sign} {gaiaRay.symbol} {gaiaRay.name} Ray
           </div>
         </div>
-        <div className="flex items-center justify-end self-end pb-1">
+        <div className="flex items-center justify-end self-center px-1">
           <button
             type="button"
             onClick={() =>
@@ -370,7 +300,7 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
         </div>
       </div>
 
-      {/* SVG Astro Gaia dial */}
+      {/* SVG Polaris Ray Dial */}
       <div className="flex justify-center">
         <div className={`relative aspect-square w-full ${dialSizeClass ?? ""}`}>
           <svg
@@ -424,19 +354,20 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
                 r="8"
                 fill="url(#polarisGlow)"
               />
-              {/* Polaris star symbol — 4-pointed star */}
-              <g transform={`translate(${polarisPosition.x.toFixed(3)}, ${polarisPosition.y.toFixed(3)})`}>
-                <path
-                  d="M 0 -5 L 1.2 -1.2 L 5 0 L 1.2 1.2 L 0 5 L -1.2 1.2 L -5 0 L -1.2 -1.2 Z"
-                  fill="#f8fafc"
-                  opacity="0.95"
-                />
-                <circle r="1.5" fill="#a5f3fc" opacity="0.8" />
-              </g>
+              {/* Polaris star photo */}
+              <image
+                href="/PolarisStar.png"
+                x={polarisPosition.x - 6}
+                y={polarisPosition.y - 6}
+                width="12"
+                height="12"
+                preserveAspectRatio="xMidYMid slice"
+                opacity="0.95"
+              />
               {/* Polaris label */}
               <text
                 x={polarisPosition.x.toFixed(3)}
-                y={(polarisPosition.y - 7).toFixed(3)}
+                y={(polarisPosition.y - 9).toFixed(3)}
                 textAnchor="middle"
                 dominantBaseline="middle"
                 fontSize="3.6"
@@ -604,10 +535,10 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
         </div>
       </div>
 
-      {/* ── Polaris Anchor + Ray Zenith ── */}
+      {/* ── Polaris Ray Zenith ── */}
       <div className="rounded-xl border border-sky-500/20 bg-slate-900/50 p-4">
         <div className="text-xs uppercase tracking-wide text-sky-300/70">
-          Polaris Anchor ☤ Ray Zenith
+          Polaris Ray Zenith ☤
         </div>
         <div className="mt-2 flex items-center gap-3">
           <span className="text-3xl">{zenith.signSymbol}</span>
@@ -624,14 +555,6 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
           </div>
         </div>
         <div className="mt-2 space-y-1 text-sm text-zinc-200">
-          <div>
-            <span className="font-semibold text-zinc-100">Polaris Hour Angle: </span>
-            {polarisHA.toFixed(1)}°
-          </div>
-          <div>
-            <span className="font-semibold text-zinc-100">Colatitude (Polaris→Zenith arc): </span>
-            {colatitudeDeg.toFixed(2)}°
-          </div>
           <div>
             <span className="font-semibold text-zinc-100">Core: </span>
             {rayReadings[GAIA_RAY_WINDOWS[zenith.signIndex].name]?.core ?? "—"}
@@ -688,69 +611,6 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
                 </div>
               ))}
           </div>
-        </div>
-      </div>
-
-      {/* ── Live Local Astro Ray Alignments ── */}
-      <div className="space-y-2 pt-3">
-        <div className="text-xs uppercase tracking-wide text-zinc-400">
-          Live Local Astro Ray Alignments
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          {[
-            {
-              label: "Ascendant (Rising)",
-              data: liveChart.ascendant,
-              meaning: "Ascendant: The zodiac sign rising on the eastern horizon right now. Your outward-facing frequency.",
-            },
-            {
-              label: "Descendant (Setting)",
-              data: liveChart.descendant,
-              meaning: "Descendant: The zodiac sign setting on the western horizon right now. Your mirror frequency.",
-            },
-            {
-              label: "Midheaven (MC)",
-              data: liveChart.midheaven,
-              meaning: "Midheaven: Where the ecliptic crosses your meridian, the astrological crown of your chart. Your life's crowning frequency.",
-            },
-            {
-              label: "IC (Nadir)",
-              data: liveChart.ic,
-              meaning: "IC: The zodiac sign beneath your feet, lowest in the sky right now. Your root frequency.",
-            },
-          ].map((c) => {
-            const hue = ZODIAC_HUES[c.data.signIndex] ?? "#e2e8f0";
-            const isIC = c.label.startsWith("IC");
-            return (
-              <div
-                key={c.label}
-                className={`rounded-lg border p-2.5 ${
-                  isIC
-                    ? "border-emerald-500/30 bg-emerald-950/20"
-                    : "border-sky-500/10 bg-slate-900/40"
-                }`}
-              >
-                <div className="text-[0.65rem] uppercase tracking-wide text-white">
-                  {c.label}
-                </div>
-                <div className="mt-1 flex items-center gap-1.5">
-                  <span className="text-lg">{c.data.signSymbol}</span>
-                  <span className="text-sm font-semibold text-sky-100">
-                    {c.data.signName} {c.data.degrees}°{c.data.minutes}'
-                  </span>
-                </div>
-                <div className="mt-0.5 text-xs font-medium" style={{ color: hue }}>
-                  {ZODIAC_RAY_NAMES[c.data.signIndex]}
-                </div>
-                <div className="mt-0.5 text-[0.65rem] leading-tight text-white">
-                  {ZODIAC_RAY_ESSENCE[c.data.signIndex]}
-                </div>
-                <div className="mt-1 text-[0.6rem] italic text-white">
-                  {c.meaning}
-                </div>
-              </div>
-            );
-          })}
         </div>
       </div>
 
@@ -829,7 +689,7 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
           Planetary Deity Alignments
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {planetPositions.map((planet) => {
+          {[...planetPositions].reverse().map((planet) => {
             const signIdx = Math.floor(normalizeLon(planet.eclipticLon) / 30) % 12;
             const hue = ZODIAC_HUES[signIdx];
             return (
@@ -845,11 +705,14 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
                   />
                   <span className="text-[0.65rem] font-semibold text-zinc-200">{planet.name}</span>
                 </div>
-                <div className="mt-1 text-xs font-medium" style={{ color: hue }}>
-                  {ZODIAC_RAY_NAMES[signIdx]}
+                <div className="mt-1 flex items-center gap-1">
+                  <span className="text-sm">{ZODIAC_SIGNS[signIdx].symbol}</span>
+                  <span className="text-[0.65rem] font-medium text-zinc-100">
+                    {ZODIAC_SIGNS[signIdx].name}
+                  </span>
                 </div>
-                <div className="mt-0.5 text-[0.6rem] text-zinc-400">
-                  {planet.eclipticLon.toFixed(1)}° ecliptic
+                <div className="mt-0.5 text-xs font-medium" style={{ color: hue }}>
+                  {ZODIAC_RAY_NAMES[signIdx]}
                 </div>
                 <div className="mt-0.5 text-[0.6rem] leading-tight text-zinc-300">
                   {ZODIAC_RAY_ESSENCE[signIdx]}

@@ -78,8 +78,8 @@ const ZODIAC_RAY_MAP: Array<{
   { sign: "Virgo", symbol: "\u264D\uFE0E", rayName: "Blue", rayColor: "#3b82f6", virtue: "Expression", affirmation: "I speak what is real." },
   { sign: "Libra", symbol: "\u264E\uFE0E", rayName: "Indigo", rayColor: "#6366f1", virtue: "Perception", affirmation: "My dreams guide my becoming." },
   { sign: "Scorpio", symbol: "\u264F\uFE0E", rayName: "Violet", rayColor: "#8b5cf6", virtue: "Integration", affirmation: "I transmute through love." },
-  { sign: "Sagittarius", symbol: "\u2650\uFE0E", rayName: "Magenta", rayColor: "#d946ef", virtue: "Reunion", affirmation: "My Heartlight is the bridge." },
-  { sign: "Capricorn", symbol: "\u2651\uFE0E", rayName: "Omni", rayColor: "#fafafa", rayLabelColor: "#f8fafc", virtue: "Integration", affirmation: "I am whole. I am ready." },
+  { sign: "Sagittarius", symbol: "\u2650\uFE0E", rayName: "Magenta", rayColor: "#d946ef", virtue: "Transcendence & Re-Union", affirmation: "ALL-ways lead to love." },
+  { sign: "Capricorn", symbol: "\u2651\uFE0E", rayName: "Omni", rayColor: "#fafafa", rayLabelColor: "#f8fafc", virtue: "Integration", affirmation: "We are whole. We are complete as we are now. We unite as one." },
   { sign: "Aquarius", symbol: "\u2652\uFE0E", rayName: "Elemental", rayColor: "#a5f3fc", rayLabelColor: "#f8fafc", virtue: "Ancient Remembrance", affirmation: "I hold the pattern that holds me." },
   { sign: "Pisces", symbol: "\u2653\uFE0E", rayName: "ALL", rayColor: "#7dd3fc", rayLabelColor: "#f8fafc", virtue: "Cosmogenesis", affirmation: "ALL-ways lead back to our Heartlight." },
 ];

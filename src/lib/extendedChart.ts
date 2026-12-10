@@ -60,7 +60,7 @@ export const ZODIAC_RAY_ESSENCE = [
   "Discernment • harmony • relational truth",
   "Depth • transmutation • shadow alchemy",
   "Expansion • meaning • horizon-seeking",
-  "Structure • legacy • sovereign discipline",
+  "Sovereign structure • legacy • coherency • unity • wholeness",
   "Future codes • networks • innovation",
   "Mysticism • compassion • interconnection • unity consciousness",
 ] as const;
