@@ -3706,6 +3706,9 @@ export default function AUTClock() {
   const [passkeySignedIn, setPasskeySignedIn] = useState(false);
   const [passphrase, setPassphrase] = useState("");
   const [cesSignInBusy, setCesSignInBusy] = useState(false);
+  const [signInMode, setSignInMode] = useState<"ces" | "email">("ces");
+  const [magicLinkEmail, setMagicLinkEmail] = useState("");
+  const [magicLinkBusy, setMagicLinkBusy] = useState(false);
   const profileSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSavedSnapshot = useRef<string>("");
   const refreshCoreProfileRef = useRef<(() => Promise<void>) | null>(null);
@@ -5407,6 +5410,40 @@ export default function AUTClock() {
     }
   }, [coreProfile.code, coreProfile.name, coreProfile.photoData, passphrase]);
 
+  /* ── Email magic-link sign-in (calls Heartlightia auth service directly) ── */
+  const startMagicLinkSignIn = useCallback(async () => {
+    const email = magicLinkEmail.trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setPasskeyStatus("Enter a valid email address.");
+      return;
+    }
+    setMagicLinkBusy(true);
+    setPasskeyStatus("Sending sacred doorway to your email…");
+    try {
+      const returnTo = typeof window !== "undefined" ? `${window.location.origin}?autReturn=1` : undefined;
+      const res = await fetch("https://auth.heartlightia.com/api/auth/magic-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email, returnTo }),
+      });
+      const data = (await res.json().catch(() => ({ error: "Unknown error" }))) as {
+        success?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (res.ok && data.success) {
+        setPasskeyStatus("Check your email for a magic link from Heartlightia.");
+      } else {
+        setPasskeyStatus(data.error || "Could not send magic link. Please try again.");
+      }
+    } catch {
+      setPasskeyStatus("Could not reach the Heartlightia auth service.");
+    } finally {
+      setMagicLinkBusy(false);
+    }
+  }, [magicLinkEmail]);
+
   const refreshCoreProfile = useCallback(async () => {
     if (typeof fetch === "undefined") return;
     if (!deviceId) return;
@@ -6150,6 +6187,33 @@ export default function AUTClock() {
 
             <div className="grid gap-6 md:grid-cols-[1.35fr_1fr] md:items-start max-w-full">
               <form className="space-y-4 max-w-full" onSubmit={(e) => e.preventDefault()}>
+                {/* Sign-in mode toggle */}
+                {!passkeySignedIn && (
+                  <div className="flex gap-1 rounded-full border border-white/10 bg-white/5 p-1 w-fit">
+                    <button
+                      type="button"
+                      className={`rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-wide transition ${
+                        signInMode === "ces" ? "themed-button text-zinc-900" : "text-zinc-400 hover:text-zinc-200"
+                      }`}
+                      onClick={() => setSignInMode("ces")}
+                    >
+                      C.E.S.
+                    </button>
+                    <button
+                      type="button"
+                      className={`rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-wide transition ${
+                        signInMode === "email" ? "themed-button text-zinc-900" : "text-zinc-400 hover:text-zinc-200"
+                      }`}
+                      onClick={() => setSignInMode("email")}
+                    >
+                      Email
+                    </button>
+                  </div>
+                )}
+
+                {/* C.E.S. + Passphrase sign-in fields */}
+                {(passkeySignedIn || signInMode === "ces") && (
+                <>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <label className="flex flex-col gap-2 text-sm">
                     <span className="text-xs uppercase tracking-[0.28em] text-zinc-400">Name</span>
@@ -6239,6 +6303,34 @@ export default function AUTClock() {
                     Clear photo
                   </button>
                 </div>
+                </>
+                )}
+
+                {/* Email Magik Link sign-in fields */}
+                {!passkeySignedIn && signInMode === "email" && (
+                  <div className="space-y-4">
+                    <label className="flex flex-col gap-2 text-sm">
+                      <span className="text-xs uppercase tracking-[0.28em] text-zinc-400">Email</span>
+                      <input
+                        type="email"
+                        value={magicLinkEmail}
+                        onChange={(event) => setMagicLinkEmail(event.target.value)}
+                        placeholder="your@email.com"
+                        className="themed-input w-full rounded-lg px-3 py-2 text-base shadow-sm"
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") {
+                            event.preventDefault();
+                            startMagicLinkSignIn();
+                          }
+                        }}
+                      />
+                      <span className="text-[11px] text-zinc-400 leading-relaxed">
+                        A sacred doorway will be sent to your email. Click the link to sign in across all Heartlightia realms.
+                      </span>
+                    </label>
+                  </div>
+                )}
+
                 <div className="flex flex-wrap items-center gap-3">
                   {/* Session status indicator */}
                   <div className="flex items-center gap-2 text-xs">
@@ -6267,14 +6359,25 @@ export default function AUTClock() {
                     </button>
                   ) : (
                     <>
-                      <button
-                        type="button"
-                        className="themed-button rounded-full px-3 py-2 text-xs font-semibold uppercase tracking-wide disabled:opacity-60"
-                        onClick={startCesSignIn}
-                        disabled={cesSignInBusy}
-                      >
-                        {cesSignInBusy ? "Signing in…" : "Enter Co-Creation Space"}
-                      </button>
+                      {signInMode === "email" ? (
+                        <button
+                          type="button"
+                          className="themed-button rounded-full px-3 py-2 text-xs font-semibold uppercase tracking-wide disabled:opacity-60"
+                          onClick={startMagicLinkSignIn}
+                          disabled={magicLinkBusy}
+                        >
+                          {magicLinkBusy ? "Sending…" : "Send Magik Link"}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="themed-button rounded-full px-3 py-2 text-xs font-semibold uppercase tracking-wide disabled:opacity-60"
+                          onClick={startCesSignIn}
+                          disabled={cesSignInBusy}
+                        >
+                          {cesSignInBusy ? "Signing in…" : "Enter Co-Creation Space"}
+                        </button>
+                      )}
                       {/* Refresh session: helpful when signed in elsewhere but not detected here */}
                       <button
                         type="button"
