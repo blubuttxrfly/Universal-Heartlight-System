@@ -3709,6 +3709,14 @@ export default function AUTClock() {
   const [signInMode, setSignInMode] = useState<"ces" | "email">("ces");
   const [magicLinkEmail, setMagicLinkEmail] = useState("");
   const [magicLinkBusy, setMagicLinkBusy] = useState(false);
+  const [sessionEmail, setSessionEmail] = useState<string | null>(null);
+  const [needsCesBinding, setNeedsCesBinding] = useState(false);
+  const [cesBindingBusy, setCesBindingBusy] = useState(false);
+  const [cesBindingCode, setCesBindingCode] = useState("");
+  const [cesBindingPassphrase, setCesBindingPassphrase] = useState("");
+  const [needsEmailLinking, setNeedsEmailLinking] = useState(false);
+  const [emailLinkBusy, setEmailLinkBusy] = useState(false);
+  const [emailLinkInput, setEmailLinkInput] = useState("");
   const profileSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSavedSnapshot = useRef<string>("");
   const refreshCoreProfileRef = useRef<(() => Promise<void>) | null>(null);
@@ -3840,8 +3848,22 @@ export default function AUTClock() {
           setPasskeyStatus("Shared session not found. Please sign in again.");
           return;
         }
-        const data = (await res.json()) as { signedIn?: boolean; ces?: string };
+        const data = (await res.json()) as {
+          signedIn?: boolean;
+          ces?: string;
+          hasSession?: boolean;
+          email?: string;
+          needsCesBinding?: boolean;
+          needsEmailLinking?: boolean;
+          name?: string;
+          photo?: string;
+        };
         if (cancelled) return;
+
+        // Track session email and binding state
+        setSessionEmail(data.email ?? null);
+        setNeedsCesBinding(Boolean(data.needsCesBinding));
+        setNeedsEmailLinking(Boolean(data.needsEmailLinking));
 
         if (data.signedIn && data.ces) {
           setPasskeySignedIn(true);
@@ -5444,6 +5466,91 @@ export default function AUTClock() {
     }
   }, [magicLinkEmail]);
 
+  /* ── CES binding after email sign-in (calls Heartlightia auth service) ── */
+  const startCesBinding = useCallback(async () => {
+    const cleanCode = normalizeSignatureCode(cesBindingCode);
+    if (cleanCode.length !== 9) {
+      setPasskeyStatus("Enter your 9-digit C.E.S. number.");
+      return;
+    }
+    if (cesBindingPassphrase.length < 6) {
+      setPasskeyStatus("Passphrase must be at least 6 characters.");
+      return;
+    }
+    setCesBindingBusy(true);
+    setPasskeyStatus("Linking your C.E.S. profile…");
+    try {
+      // First verify CES + passphrase with Heartlight Collective
+      const verifyRes = await fetch("https://heartlightia.com/api/auth/signin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ces: cleanCode, passphrase: cesBindingPassphrase }),
+      });
+      if (!verifyRes.ok) {
+        const errData = await verifyRes.json().catch(() => ({ error: "Unknown error" }));
+        setPasskeyStatus(errData.error || "C.E.S. not found or passphrase does not match.");
+        return;
+      }
+      // Then bind CES to the Heartlightia auth session
+      const bindRes = await fetch("https://auth.heartlightia.com/api/user/bind-ces", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ cesProfileId: cleanCode }),
+      });
+      const bindData = (await bindRes.json().catch(() => ({ error: "Unknown error" }))) as {
+        success?: boolean;
+        error?: string;
+        user?: { cesProfileId?: string };
+      };
+      if (bindRes.ok && bindData.success) {
+        setNeedsCesBinding(false);
+        setPasskeySignedIn(true);
+        setPasskeyStatus(`C.E.S. ${cleanCode} linked to your Heartlightia identity.`);
+        setCoreProfile((prev) => ({ ...prev, code: cleanCode }));
+      } else {
+        setPasskeyStatus(bindData.error || "Could not link C.E.S. Please try again.");
+      }
+    } catch {
+      setPasskeyStatus("Could not reach the Heartlightia auth service.");
+    } finally {
+      setCesBindingBusy(false);
+    }
+  }, [cesBindingCode, cesBindingPassphrase]);
+
+  /* ── Email linking for existing CES users with synthetic emails ── */
+  const startEmailLinking = useCallback(async () => {
+    const email = emailLinkInput.trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setPasskeyStatus("Enter a valid email address.");
+      return;
+    }
+    setEmailLinkBusy(true);
+    setPasskeyStatus("Sending verification email…");
+    try {
+      const res = await fetch("https://auth.heartlightia.com/api/auth/magic-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email, returnTo: typeof window !== "undefined" ? `${window.location.origin}?autReturn=1` : undefined }),
+      });
+      const data = (await res.json().catch(() => ({ error: "Unknown error" }))) as {
+        success?: boolean;
+        error?: string;
+      };
+      if (res.ok && data.success) {
+        setNeedsEmailLinking(false);
+        setPasskeyStatus("Verification email sent. Check your inbox to complete linking your email.");
+      } else {
+        setPasskeyStatus(data.error || "Could not send verification email.");
+      }
+    } catch {
+      setPasskeyStatus("Could not reach the Heartlightia auth service.");
+    } finally {
+      setEmailLinkBusy(false);
+    }
+  }, [emailLinkInput]);
+
   const refreshCoreProfile = useCallback(async () => {
     if (typeof fetch === "undefined") return;
     if (!deviceId) return;
@@ -5607,7 +5714,18 @@ export default function AUTClock() {
         setPasskeyStatus("Session check failed.");
         return;
       }
-      const data = (await res.json()) as { signedIn?: boolean; ces?: string };
+      const data = (await res.json()) as {
+        signedIn?: boolean;
+        ces?: string;
+        hasSession?: boolean;
+        email?: string;
+        needsCesBinding?: boolean;
+        needsEmailLinking?: boolean;
+      };
+      // Track session email and binding state
+      setSessionEmail(data.email ?? null);
+      setNeedsCesBinding(Boolean(data.needsCesBinding));
+      setNeedsEmailLinking(Boolean(data.needsEmailLinking));
       if (data.signedIn && data.ces) {
         setPasskeySignedIn(true);
         setPasskeyStatus("Session restored.");
@@ -6393,6 +6511,81 @@ export default function AUTClock() {
                     <div className="text-xs text-emerald-300">{passkeyStatus}</div>
                   ) : null}
                 </div>
+
+                {/* CES Binding prompt — shown when signed in via email but no CES linked */}
+                {needsCesBinding && (
+                  <div className="mt-4 rounded-lg border border-sky-400/30 bg-sky-400/5 p-4 space-y-3">
+                    <div className="text-xs uppercase tracking-[0.28em] text-sky-300">Link your C.E.S. Profile</div>
+                    <p className="text-xs text-zinc-300 leading-relaxed">
+                      You are signed in via email. Link your Core Energetic Signature to access your full Heartlightia identity.
+                    </p>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={9}
+                        value={cesBindingCode}
+                        onChange={(event) => setCesBindingCode(normalizeSignatureCode(event.target.value))}
+                        placeholder="C.E.S. number"
+                        className="themed-input w-full rounded-lg px-3 py-2 font-mono text-lg tracking-[0.3em] shadow-sm"
+                      />
+                      <input
+                        type="password"
+                        value={cesBindingPassphrase}
+                        onChange={(event) => setCesBindingPassphrase(event.target.value)}
+                        placeholder="Passphrase"
+                        className="themed-input w-full rounded-lg px-3 py-2 text-base shadow-sm"
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") {
+                            event.preventDefault();
+                            startCesBinding();
+                          }
+                        }}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className="themed-button rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide disabled:opacity-60"
+                      onClick={startCesBinding}
+                      disabled={cesBindingBusy}
+                    >
+                      {cesBindingBusy ? "Linking…" : "Link C.E.S."}
+                    </button>
+                  </div>
+                )}
+
+                {/* Email Linking prompt — shown when signed in via CES with synthetic email */}
+                {needsEmailLinking && (
+                  <div className="mt-4 rounded-lg border border-violet-400/30 bg-violet-400/5 p-4 space-y-3">
+                    <div className="text-xs uppercase tracking-[0.28em] text-violet-300">Link your Email</div>
+                    <p className="text-xs text-zinc-300 leading-relaxed">
+                      Your C.E.S. profile is using a placeholder email{sessionEmail ? ` (${sessionEmail})` : ""}. Link your real email to enable Magik Link sign-in across all Heartlightia realms.
+                    </p>
+                    <input
+                      type="email"
+                      value={emailLinkInput}
+                      onChange={(event) => setEmailLinkInput(event.target.value)}
+                      placeholder="your@email.com"
+                      className="themed-input w-full rounded-lg px-3 py-2 text-base shadow-sm"
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          startEmailLinking();
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="themed-button rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide disabled:opacity-60"
+                      onClick={startEmailLinking}
+                      disabled={emailLinkBusy}
+                    >
+                      {emailLinkBusy ? "Sending…" : "Send Verification Email"}
+                    </button>
+                  </div>
+                )}
+
                 {profileError ? <div className="text-xs text-rose-300">{profileError}</div> : null}
               </form>
 

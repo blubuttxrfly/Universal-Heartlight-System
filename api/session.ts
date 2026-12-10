@@ -52,30 +52,50 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           user?: { cesProfileId?: string; email?: string };
           session?: { id: string };
         } | null;
-        if (sharedData?.success && sharedData.user?.cesProfileId) {
-          // Fetch enriched profile from central store
-          let name = "";
-          let photo = "";
-          let stewardship = "";
-          try {
-            const profileRes = await fetch(`${SHARED_AUTH_ORIGIN}/api/profile/${sharedData.user.cesProfileId}`, {
-              headers: { Cookie: `atl_session_v2=${sharedToken}` },
-            });
-            if (profileRes.ok) {
-              const profileData = (await profileRes.json()) as Record<string, string> | null;
-              name = profileData?.name || "";
-              photo = profileData?.photoData || profileData?.photoUrl || "";
-              stewardship = profileData?.stewardship || "";
+        if (sharedData?.success && sharedData.user) {
+          const ces = sharedData.user.cesProfileId;
+          const email = sharedData.user.email || "";
+          const isSyntheticEmail = /^\d{9}@aut\.heartlightia\.com$/.test(email);
+          const needsCesBinding = !ces;
+          const needsEmailLinking = ces && isSyntheticEmail;
+
+          if (ces) {
+            // Fetch enriched profile from central store
+            let name = "";
+            let photo = "";
+            let stewardship = "";
+            try {
+              const profileRes = await fetch(`${SHARED_AUTH_ORIGIN}/api/profile/${ces}`, {
+                headers: { Cookie: `atl_session_v2=${sharedToken}` },
+              });
+              if (profileRes.ok) {
+                const profileData = (await profileRes.json()) as Record<string, string> | null;
+                name = profileData?.name || "";
+                photo = profileData?.photoData || profileData?.photoUrl || "";
+                stewardship = profileData?.stewardship || "";
+              }
+            } catch {
+              // Non-blocking enrichment
             }
-          } catch {
-            // Non-blocking enrichment
+            res.status(200).json({
+              signedIn: true,
+              ces,
+              name,
+              photo,
+              stewardship,
+              email,
+              needsEmailLinking,
+              source: "shared",
+            });
+            return;
           }
+
+          // Session exists but no CES bound — user signed in via email magic link
           res.status(200).json({
-            signedIn: true,
-            ces: sharedData.user.cesProfileId,
-            name,
-            photo,
-            stewardship,
+            signedIn: false,
+            hasSession: true,
+            email,
+            needsCesBinding,
             source: "shared",
           });
           return;
