@@ -7490,24 +7490,26 @@ export default function AUTClock() {
                     Sol UHT <span className="text-sm text-zinc-300 tabular-nums">{smoothClock}</span>
                   </div>
                 </div>
-                <div className="flex items-center justify-center sm:justify-end sm:self-center px-1">
-                  <button
-                    type="button"
-                    onClick={() => setDialOrientation((prev) => (prev === "heartlight" ? "zenith" : "heartlight"))}
-                    className="shrink-0 rounded-lg border border-zinc-700 bg-zinc-900/60 p-1.5 transition hover:bg-zinc-800 sm:p-2"
-                    title={dialOrientation === "heartlight" ? "Switch to Zenith Mode (live present-moment tracking)" : "Switch to Heartlight Alignment (date navigation + celestial rings)"}
-                  >
-                    <img
-                      src="/ray-dial-compass-toggle.png"
-                      alt={dialOrientation === "heartlight" ? "Heartlight mode compass" : "Zenith mode compass"}
-                      className={`h-6 w-6 object-contain transition-transform duration-300 sm:h-8 sm:w-8 ${dialOrientation === "zenith" ? "rotate-45" : "rotate-0"}`}
-                    />
-                  </button>
-                </div>
+                <div className="hidden sm:block" />
               </div>
 
               <div className="flex justify-center">
                 <div className={`relative aspect-square w-full ${ringSizeClass}`}>
+                  {/* Toggle overlay — positioned at Ray Key bottom center */}
+                  <div className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
+                    <button
+                      type="button"
+                      onClick={() => setDialOrientation((prev) => (prev === "heartlight" ? "zenith" : "heartlight"))}
+                      className="shrink-0 rounded-lg border border-zinc-700 bg-zinc-900/70 p-1.5 transition hover:bg-zinc-800 sm:p-2"
+                      title={dialOrientation === "heartlight" ? "Switch to Zenith Mode (live present-moment tracking)" : "Switch to Heartlight Alignment (date navigation + celestial rings)"}
+                    >
+                      <img
+                        src="/ray-dial-compass-toggle.png"
+                        alt={dialOrientation === "heartlight" ? "Heartlight mode compass" : "Zenith mode compass"}
+                        className={`h-6 w-6 object-contain transition-transform duration-300 sm:h-8 sm:w-8 ${dialOrientation === "zenith" ? "rotate-45" : "rotate-0"}`}
+                      />
+                    </button>
+                  </div>
                   <svg
                     viewBox={ringViewBox}
                     className="block h-auto w-full text-zinc-100 drop-shadow-[0_10px_26px_rgba(15,23,42,0.55)]"

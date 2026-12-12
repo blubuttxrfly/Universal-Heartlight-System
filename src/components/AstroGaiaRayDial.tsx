@@ -262,7 +262,7 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
 
   return (
     <div className="mx-auto w-full space-y-4">
-      {/* Header + compass toggle */}
+      {/* Header */}
       <div className="flex flex-col items-center gap-3 pt-1 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:gap-4">
         <div className="hidden sm:block" />
         <div className="text-center space-y-1 min-w-0 px-2">
@@ -276,37 +276,39 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
             {gaiaRay.sign} {gaiaRay.symbol} {gaiaRay.name} Ray
           </div>
         </div>
-        <div className="flex items-center justify-center sm:justify-end sm:self-center px-1">
-          <button
-            type="button"
-            onClick={() =>
-              setOrientation(orientation === "heartlight" ? "zenith" : "heartlight")
-            }
-            className="shrink-0 rounded-lg border border-zinc-700 bg-zinc-900/60 p-1.5 transition hover:bg-zinc-800 sm:p-2"
-            title={
-              orientation === "heartlight"
-                ? "Switch to Polaris Zenith Mode (live present-moment tracking)"
-                : "Switch to Heartlight Alignment (Blue/Indigo cusp fixed at North)"
-            }
-          >
-            <img
-              src="/ray-dial-compass-toggle.png"
-              alt={
-                orientation === "heartlight"
-                  ? "Heartlight mode compass"
-                  : "Polaris Zenith mode compass"
-              }
-              className={`h-6 w-6 object-contain transition-transform duration-300 sm:h-8 sm:w-8 ${
-                orientation === "zenith" ? "rotate-45" : "rotate-0"
-              }`}
-            />
-          </button>
-        </div>
+        <div className="hidden sm:block" />
       </div>
 
       {/* SVG Polaris Ray Dial */}
       <div className="flex justify-center">
         <div className={`relative aspect-square w-full ${dialSizeClass ?? ""}`}>
+          {/* Toggle overlay — positioned at Ray Key bottom center */}
+          <div className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
+            <button
+              type="button"
+              onClick={() =>
+                setOrientation(orientation === "heartlight" ? "zenith" : "heartlight")
+              }
+              className="shrink-0 rounded-lg border border-zinc-700 bg-zinc-900/70 p-1.5 transition hover:bg-zinc-800 sm:p-2"
+              title={
+                orientation === "heartlight"
+                  ? "Switch to Polaris Zenith Mode (live present-moment tracking)"
+                  : "Switch to Heartlight Alignment (Blue/Indigo cusp fixed at North)"
+              }
+            >
+              <img
+                src="/ray-dial-compass-toggle.png"
+                alt={
+                  orientation === "heartlight"
+                    ? "Heartlight mode compass"
+                    : "Polaris Zenith mode compass"
+                }
+                className={`h-6 w-6 object-contain transition-transform duration-300 sm:h-8 sm:w-8 ${
+                  orientation === "zenith" ? "rotate-45" : "rotate-0"
+                }`}
+              />
+            </button>
+          </div>
           <svg
             viewBox={`${RING_VIEWBOX_MIN} ${RING_VIEWBOX_MIN} ${RING_VIEWBOX_SIZE} ${RING_VIEWBOX_SIZE}`}
             className="block h-auto w-full text-zinc-100 drop-shadow-[0_10px_26px_rgba(15,23,42,0.55)]"
