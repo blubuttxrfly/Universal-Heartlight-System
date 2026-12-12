@@ -30,7 +30,7 @@ export const ZODIAC_HUES = [
   "#6366f1", // 6  Libra     — Indigo
   "#8b5cf6", // 7  Scorpio   — Violet
   "#d946ef", // 8  Sagittarius — Magenta
-  "#ffffff", // 9  Capricorn — Omni / Carbon Ray
+  "#ffffff", // 9  Capricorn — Omni Ray
   "#a5f3fc", // 10 Aquarius  — Elemental
   "#7dd3fc", // 11 Pisces    — ALL
 ] as const;
@@ -45,7 +45,7 @@ export const ZODIAC_RAY_NAMES = [
   "Indigo Ray",
   "Violet Ray",
   "Magenta Ray",
-  "Omni / Carbon Ray",
+  "Omni Ray",
   "Elemental Ray",
   "ALL Ray",
 ] as const;

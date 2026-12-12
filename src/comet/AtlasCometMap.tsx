@@ -183,7 +183,7 @@ const ZODIAC_RAY_NAMES = [
   "Indigo Ray",
   "Violet Ray",
   "Magenta Ray",
-  "Omni/Carbon Ray",
+  "Omni Ray",
   "Elemental Ray",
   "ALL Ray",
 ];
@@ -1774,7 +1774,7 @@ function HeartlightSystemMap() {
             <div className="mt-2 text-[0.8rem] text-slate-100">
               {ZODIAC_SIGNS.map((sign, idx) => {
                 const hue = ZODIAC_HUES[idx] ?? "#e2e8f0";
-                const isCarbonRay = idx === 9; // Capricorn / Omni‑Carbon
+                const isCarbonRay = idx === 9; // Capricorn / Omni
                 const outlineShadow = [
                   "-0.6px 0 #fff",
                   "0.6px 0 #fff",

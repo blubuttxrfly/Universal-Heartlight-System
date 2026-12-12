@@ -99,7 +99,7 @@ function colorForRayAngle(
 
 /* ── Component ─────────────────────────────────────────────────────────── */
 function readingKey(rayName: string): string {
-  // "Blue Ray" → "Blue", "Omni / Carbon Ray" → "Omni", "ALL Ray" → "ALL", "Elemental Ray" → "Elemental"
+  // "Blue Ray" → "Blue", "Omni Ray" → "Omni", "ALL Ray" → "ALL", "Elemental Ray" → "Elemental"
   return rayName.replace(" Ray", "").split(" / ")[0].trim();
 }
 
