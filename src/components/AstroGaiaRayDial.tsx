@@ -72,7 +72,7 @@ const ASTRO_BODIES: AstroBody[] = [
   { body: Astronomy.Body.Venus,   name: "Aphrodite", key: "Venus",   orbitRadius: 34, imageRadius: 3.0, orbitColor: "rgba(224,192,128,0.12)" },
   { body: Astronomy.Body.Mercury, name: "Hermes",    key: "Mercury", orbitRadius: 30, imageRadius: 2.5, orbitColor: "rgba(168,168,168,0.10)" },
   { body: Astronomy.Body.Sun,     name: "Sol",       key: "Sun",     orbitRadius: 27, imageRadius: 3.5, orbitColor: "rgba(250,204,21,0.14)" },
-  { body: Astronomy.Body.Moon,    name: "Luna",      key: "Moon",    orbitRadius: 24, imageRadius: 3.0, orbitColor: "rgba(148,163,184,0.12)" },
+  { body: Astronomy.Body.Moon,    name: "Luna",      key: "Moon",    orbitRadius: 24, imageRadius: 2.0, orbitColor: "rgba(148,163,184,0.12)" },
 ];
 
 /* ── Ray + zodiac data (copied from index.tsx) ────────────── */
