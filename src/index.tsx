@@ -7153,8 +7153,8 @@ export default function AUTClock() {
                     }
                   />
                 </div>
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 pt-1">
-                <div />
+              <div className="flex flex-col items-center gap-3 pt-1 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:gap-4">
+                <div className="hidden sm:block" />
                 <div className="text-center space-y-1 min-w-0 px-2">
                   <div className="text-xs uppercase tracking-wide text-zinc-400">Luna Ray Dial</div>
                   <div className="text-[10px] text-zinc-400">
@@ -7167,7 +7167,7 @@ export default function AUTClock() {
                     Luna Day {lunaColignyReading.day} of {lunaColignyReading.ciallos.active ? 32 : (lunaColignyReading.monthType === "MAT" ? 30 : 29)}{lunaColignyReading.ciallos.active && lunaColignyReading.day > 32 ? " · Threshold" : ""} of {lunaColignyReading.month.name}
                   </div>
                 </div>
-                <div className="flex items-center justify-end self-center px-1">
+                <div className="flex items-center justify-center sm:justify-end sm:self-center px-1">
                   <button
                     type="button"
                     onClick={() => setDialOrientation((prev) => (prev === "heartlight" ? "zenith" : "heartlight"))}
@@ -7471,8 +7471,8 @@ export default function AUTClock() {
                     }
                   />
                 </div>
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
-                <div />
+              <div className="flex flex-col items-center gap-3 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:gap-4">
+                <div className="hidden sm:block" />
                 <div className="text-center space-y-1 min-w-0 px-2">
                   <div className="text-xs uppercase tracking-wide text-zinc-400">Sol Ray Dial</div>
                   <div className="text-[10px] text-zinc-400">
@@ -7490,7 +7490,7 @@ export default function AUTClock() {
                     Sol UHT <span className="text-sm text-zinc-300 tabular-nums">{smoothClock}</span>
                   </div>
                 </div>
-                <div className="flex items-center justify-end self-center px-1">
+                <div className="flex items-center justify-center sm:justify-end sm:self-center px-1">
                   <button
                     type="button"
                     onClick={() => setDialOrientation((prev) => (prev === "heartlight" ? "zenith" : "heartlight"))}

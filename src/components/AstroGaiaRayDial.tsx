@@ -263,8 +263,8 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
   return (
     <div className="mx-auto w-full space-y-4">
       {/* Header + compass toggle */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 pt-1">
-        <div />
+      <div className="flex flex-col items-center gap-3 pt-1 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:gap-4">
+        <div className="hidden sm:block" />
         <div className="text-center space-y-1 min-w-0 px-2">
           <div className="text-xs uppercase tracking-wide text-zinc-400">
             Polaris Ray Dial
@@ -276,7 +276,7 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
             {gaiaRay.sign} {gaiaRay.symbol} {gaiaRay.name} Ray
           </div>
         </div>
-        <div className="flex items-center justify-end self-center px-1">
+        <div className="flex items-center justify-center sm:justify-end sm:self-center px-1">
           <button
             type="button"
             onClick={() =>
