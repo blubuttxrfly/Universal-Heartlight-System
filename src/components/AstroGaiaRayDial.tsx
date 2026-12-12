@@ -10,7 +10,7 @@ import { computeZenith } from "../lib/gaiaSolAlignments";
 
 /* ───────────────────────────────────────────────────────────
    Polaris Ray Dial
-   A zenith-tracking Ray Dial with 8 planetary bodies
+   A zenith-tracking Ray Dial with 10 planetary bodies
    traveling along their own dedicated ecliptic orbit rings.
    The zodiac wheel turns beneath the fixed north star.
    ─────────────────────────────────────────────────────────── */
@@ -43,11 +43,13 @@ function planetAngle(eclipticDeg: number): number {
   return -Math.PI / 2 + eclipticDeg * DEG2RAD + BASE_OFFSET;
 }
 
-/* ── Planet data: 8 bodies ordered from Gaia ────────────────
-   Aphrodite (Venus) is closest, Hades (Pluto) is furthest.
-   Each gets a dedicated orbit ring radius in SVG viewBox units.
-   Radii spread between RING_INNER+4 and RING_OUTER-2 to avoid
-   overlap and fill the ring space evenly. */
+/* ── Planet data: 10 bodies ordered from Gaia ───────────────
+   Luna (position 1) and Sol (position 2) are innermost, then
+   Aphrodite, Hermes, Ares, Zeus, Uranus, Chronos, Poseidon,
+   Hades (position 10) outermost.  Each gets a dedicated orbit
+   ring radius in SVG viewBox units.  Radii spread between
+   RING_INNER+4 and RING_OUTER-2 to avoid overlap and fill the
+   ring space evenly. */
 type AstroBody = {
   body: Astronomy.Body;
   name: string;        // Greek deity display name
@@ -61,14 +63,16 @@ const RING_OUTER = 62;
 const RING_INNER = 22;
 
 const ASTRO_BODIES: AstroBody[] = [
-  { body: Astronomy.Body.Pluto,   name: "Hades",     key: "Pluto",   orbitRadius: 58, imageRadius: 2.2, orbitColor: "rgba(205,180,255,0.10)" },
-  { body: Astronomy.Body.Neptune, name: "Poseidon",  key: "Neptune", orbitRadius: 53, imageRadius: 3.0, orbitColor: "rgba(122,162,255,0.10)" },
-  { body: Astronomy.Body.Saturn,  name: "Chronos",   key: "Saturn",  orbitRadius: 48, imageRadius: 3.5, orbitColor: "rgba(220,202,166,0.10)" },
-  { body: Astronomy.Body.Uranus,  name: "Uranus",    key: "Uranus",  orbitRadius: 43, imageRadius: 3.2, orbitColor: "rgba(125,211,252,0.10)" },
-  { body: Astronomy.Body.Jupiter, name: "Zeus",      key: "Jupiter", orbitRadius: 38, imageRadius: 4.0, orbitColor: "rgba(242,192,120,0.10)" },
-  { body: Astronomy.Body.Mars,    name: "Ares",      key: "Mars",    orbitRadius: 33, imageRadius: 2.8, orbitColor: "rgba(255,106,61,0.12)" },
-  { body: Astronomy.Body.Venus,   name: "Aphrodite", key: "Venus",   orbitRadius: 28, imageRadius: 3.0, orbitColor: "rgba(224,192,128,0.12)" },
-  { body: Astronomy.Body.Mercury, name: "Hermes",    key: "Mercury", orbitRadius: 24, imageRadius: 2.5, orbitColor: "rgba(168,168,168,0.10)" },
+  { body: Astronomy.Body.Pluto,   name: "Hades",     key: "Pluto",   orbitRadius: 59, imageRadius: 2.2, orbitColor: "rgba(205,180,255,0.10)" },
+  { body: Astronomy.Body.Neptune, name: "Poseidon",  key: "Neptune", orbitRadius: 55, imageRadius: 3.0, orbitColor: "rgba(122,162,255,0.10)" },
+  { body: Astronomy.Body.Saturn,  name: "Chronos",   key: "Saturn",  orbitRadius: 51, imageRadius: 3.5, orbitColor: "rgba(220,202,166,0.10)" },
+  { body: Astronomy.Body.Uranus,  name: "Uranus",    key: "Uranus",  orbitRadius: 47, imageRadius: 3.2, orbitColor: "rgba(125,211,252,0.10)" },
+  { body: Astronomy.Body.Jupiter, name: "Zeus",      key: "Jupiter", orbitRadius: 42, imageRadius: 4.0, orbitColor: "rgba(242,192,120,0.10)" },
+  { body: Astronomy.Body.Mars,    name: "Ares",      key: "Mars",    orbitRadius: 38, imageRadius: 2.8, orbitColor: "rgba(255,106,61,0.12)" },
+  { body: Astronomy.Body.Venus,   name: "Aphrodite", key: "Venus",   orbitRadius: 34, imageRadius: 3.0, orbitColor: "rgba(224,192,128,0.12)" },
+  { body: Astronomy.Body.Mercury, name: "Hermes",    key: "Mercury", orbitRadius: 30, imageRadius: 2.5, orbitColor: "rgba(168,168,168,0.10)" },
+  { body: Astronomy.Body.Sun,     name: "Sol",       key: "Sun",     orbitRadius: 27, imageRadius: 3.5, orbitColor: "rgba(250,204,21,0.14)" },
+  { body: Astronomy.Body.Moon,    name: "Luna",      key: "Moon",    orbitRadius: 24, imageRadius: 3.0, orbitColor: "rgba(148,163,184,0.12)" },
 ];
 
 /* ── Ray + zodiac data (copied from index.tsx) ────────────── */

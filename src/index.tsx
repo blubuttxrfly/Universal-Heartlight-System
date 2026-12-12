@@ -147,7 +147,8 @@ type PanelId =
   | "atmosphere"
   | "postal"
   | "settings"
-  | "credits";
+  | "credits"
+  | "privacy";
 type RayWindow = { name: string; start: number; end: number; color: string; labelColor?: string; sign?: string; symbol?: string };
 type RayWindowTimes = {
   start: { aut: string; local: string };
@@ -221,6 +222,7 @@ const PANEL_OPTIONS: Array<{ id: PanelId; label: string }> = [
   { id: "coreSignature", label: "CES Profile" },
   { id: "settings", label: "Settings" },
   { id: "credits", label: "Credit of Sources" },
+  { id: "privacy", label: "Privacy Assurance" },
 ];
 const CORE_DIGIT_COLORS: Record<string, string> = {
   "0": "#0b0b0f",
@@ -6287,6 +6289,191 @@ export default function AUTClock() {
                 The Universal Heartlight System (UHS) is co-created with AI as a prototype model. This prototype explores the sacred intersection of astronomy, astrology, and Heartlight frequencies. For inquiries about co-creating the official model, please email{" "}
                 <a href="mailto:contact@heartlightia.com" className="text-sky-300 hover:text-sky-200 underline">contact@heartlightia.com</a>
                 .
+              </p>
+            </div>
+          </section>
+        )}
+
+        {/* Privacy Assurance */}
+        {activePanel === "privacy" && (
+          <section className="themed-card p-5 space-y-6">
+            <div className="flex flex-col gap-1">
+              <div className="text-sm uppercase tracking-wide text-zinc-400">Privacy Assurance</div>
+              <p className="text-xs text-zinc-400">
+                Sovereignty over your own data is sacred. This page describes how the Universal Heartlight System holds, stores, and processes information with full transparency.
+              </p>
+            </div>
+
+            {/* Core Principles */}
+            <div className="themed-subcard p-4 space-y-3">
+              <div className="text-xs uppercase tracking-wide text-zinc-400">Core Principles</div>
+              <div className="space-y-2 text-sm text-zinc-300 leading-relaxed">
+                <div>
+                  <span className="font-semibold text-zinc-100">No tracking, no analytics, no advertising.</span>{" "}
+                  This app contains zero third-party analytics, zero tracking pixels, zero advertising scripts, and zero cookies. Your visit is invisible to data brokers.
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Your location stays yours.</span>{" "}
+                  Geolocation is requested only when you choose to enable local astronomical calculations. The browser prompts for your consent every time. Your coordinates are cached locally for convenience and are never transmitted to a Heartlightia server.
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Local-first storage.</span>{" "}
+                  Your preferences, themes, Core Energetic Signature profile, solar return dates, and saved archives live in your browser's localStorage. They never leave your device unless you explicitly sign in to sync.
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">You can clear everything.</span>{" "}
+                  Clearing your browser data or using the Settings panel removes all locally stored information immediately and completely.
+                </div>
+              </div>
+            </div>
+
+            {/* What Is Stored Locally */}
+            <div className="themed-subcard p-4 space-y-3">
+              <div className="text-xs uppercase tracking-wide text-zinc-400">What Is Stored on Your Device</div>
+              <div className="space-y-2 text-sm text-zinc-300">
+                <div>
+                  <span className="font-semibold text-zinc-100">UI theme preference</span>{" "}
+                  {" — your chosen visual theme (stored as aut-ui-theme)"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Saved custom themes</span>{" "}
+                  {" — theme hues and names you create (stored as aut-atlas-saved-themes)"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Active custom theme</span>{" "}
+                  {" — which saved theme is currently applied (stored as aut-atlas-active-theme)"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Device identifier</span>{" "}
+                  {" — a locally generated random ID for session continuity (stored as aut-device-id)"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">CES Profile</span>{" "}
+                  {" — your Core Energetic Signature name and digits (stored as aut-ces-profile)"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Solar return dates</span>{" "}
+                  {" — birthday dates you save for solar return calculations (stored as aut-solar-returns-v2)"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Location cache</span>{" "}
+                  {" — your last used coordinates for astronomy calculations (stored as aut-location-cache)"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">LARB archives</span>{" "}
+                  {" — saved Light Archive readings (stored as aut-larb-archives)"}
+                </div>
+              </div>
+              <p className="text-xs text-zinc-500 italic pt-1">
+                All of these are stored in your browser's localStorage on your device. None are transmitted to Heartlightia servers unless you sign in.
+              </p>
+            </div>
+
+            {/* External Data Sources */}
+            <div className="themed-subcard p-4 space-y-3">
+              <div className="text-xs uppercase tracking-wide text-zinc-400">External Data Sources</div>
+              <p className="text-sm text-zinc-300 leading-relaxed">
+                When you enable location features, the app fetches live astronomical, weather, and atmospheric data from public scientific APIs. These requests send your approximate coordinates to receive accurate data. No personal identity is transmitted.
+              </p>
+              <div className="space-y-2 text-sm text-zinc-300">
+                <div>
+                  <span className="font-semibold text-zinc-100">Astronomy Engine</span>{" — local computation, no network calls. Calculates all planetary positions, moon phases, and ecliptic longitudes entirely on your device."}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Open-Meteo</span>{" — weather forecast and air quality data. Receives latitude and longitude only."}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">NOAA / NWS</span>{" — US National Weather Service alerts. Receives coordinates for your region."}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">NASA POWER</span>{" — climatological data. Receives coordinates for historical climate averages."}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">BigDataCloud</span>{" — reverse geocoding (coordinates to place name). Receives latitude and longitude only."}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">OpenStreetMap Nominatim</span>{" — forward geocoding (ZIP code to coordinates). Receives your entered location query."}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">geo-tz</span>{" — timezone lookup. Receives coordinates to determine your local timezone."}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">timeapi.io</span>{" — current time verification. Receives coordinates."}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">TEMIS</span>{" — atmospheric ozone data from the European Space Agency. Receives coordinates."}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Google Fonts</span>{" — loads the Alice typeface stylesheet. Google receives a font request with no personal data."}
+                </div>
+              </div>
+            </div>
+
+            {/* Authentication */}
+            <div className="themed-subcard p-4 space-y-3">
+              <div className="text-xs uppercase tracking-wide text-zinc-400">Authentication & Account</div>
+              <div className="space-y-2 text-sm text-zinc-300 leading-relaxed">
+                <div>
+                  <span className="font-semibold text-zinc-100">Magic-link sign-in.</span>{" "}
+                  If you choose to create an account, sign-in uses a magic link sent to your email. No passwords are stored anywhere in the system.
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Heartlightia Auth service.</span>{" "}
+                  Authentication flows through{" "}
+                  <a href="https://auth.heartlightia.com" target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline">auth.heartlightia.com</a>
+                  {" — a dedicated Heartlightia authentication service. Your email and CES profile are stored securely on Heartlightia servers only when you explicitly sign in."}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Session data.</span>{" "}
+                  Your signed-in session uses a same-origin cookie set by the Heartlightia server. No third-party session trackers are used.
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Sign out anytime.</span>{" "}
+                  Signing out clears your server session. Your local preferences remain on your device.
+                </div>
+              </div>
+            </div>
+
+            {/* PWA & Service Worker */}
+            <div className="themed-subcard p-4 space-y-3">
+              <div className="text-xs uppercase tracking-wide text-zinc-400">Progressive Web App</div>
+              <p className="text-sm text-zinc-300 leading-relaxed">
+                The UHS app can be installed as a Progressive Web App on your device. A minimal service worker enables offline caching of the app shell so the interface loads even without a network connection. The service worker caches only static app assets (HTML, CSS, JavaScript, images). It does not cache or intercept your personal data, location, or authentication tokens.
+              </p>
+            </div>
+
+            {/* Your Rights */}
+            <div className="themed-subcard p-4 space-y-3">
+              <div className="text-xs uppercase tracking-wide text-zinc-400">Your Sovereign Rights</div>
+              <div className="space-y-2 text-sm text-zinc-300 leading-relaxed">
+                <div>
+                  <span className="font-semibold text-zinc-100">Access.</span>{" "}
+                  You can see all your data at any time through the Settings and CES Profile panels.
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Deletion.</span>{" "}
+                  Clear your browser data or use the Settings panel to remove all locally stored information instantly. For server-side account data, email{" "}
+                  <a href="mailto:contact@heartlightia.com" className="text-sky-300 hover:text-sky-200 underline">contact@heartlightia.com</a>
+                  {" and your account and associated data will be deleted."}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Transparency.</span>{" "}
+                  This page is the complete and honest description of how data flows through the app. When the system evolves, this page will be updated to reflect every change.
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">No sale of data.</span>{" "}
+                  Heartlightia never sells, rents, or shares your data with any third party. Ever.
+                </div>
+              </div>
+            </div>
+
+            {/* Contact */}
+            <div className="themed-subcard p-4 space-y-3">
+              <div className="text-xs uppercase tracking-wide text-zinc-400">Questions & Contact</div>
+              <p className="text-sm text-zinc-300 leading-relaxed">
+                For any questions about how your data is held, stored, or processed, email{" "}
+                <a href="mailto:contact@heartlightia.com" className="text-sky-300 hover:text-sky-200 underline">contact@heartlightia.com</a>
+                {". Every inquiry receives a response."}
               </p>
             </div>
           </section>
