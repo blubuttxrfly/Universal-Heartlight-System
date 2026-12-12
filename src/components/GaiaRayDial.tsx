@@ -220,7 +220,7 @@ export default function GaiaRayDial({ lat, lon, sunriseDate, sunsetDate, now, or
             onClick={() =>
               setOrientation(orientation === "heartlight" ? "zenith" : "heartlight")
             }
-            className="shrink-0 rounded-lg border border-zinc-700 bg-zinc-900/60 p-2 transition hover:bg-zinc-800"
+            className="shrink-0 rounded-lg border border-zinc-700 bg-zinc-900/60 p-1.5 transition hover:bg-zinc-800 sm:p-2"
             title={
               orientation === "heartlight"
                 ? "Switch to Zenith Mode (live present-moment tracking)"
@@ -234,8 +234,8 @@ export default function GaiaRayDial({ lat, lon, sunriseDate, sunsetDate, now, or
                   ? "Heartlight mode compass"
                   : "Zenith mode compass"
               }
-              className={`h-8 w-8 object-contain transition-transform duration-300 ${
-                orientation === "zenith" ? "rotate-0" : "rotate-45"
+              className={`h-6 w-6 object-contain transition-transform duration-300 sm:h-8 sm:w-8 ${
+                orientation === "zenith" ? "rotate-45" : "rotate-0"
               }`}
             />
           </button>

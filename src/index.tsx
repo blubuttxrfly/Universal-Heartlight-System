@@ -7171,13 +7171,13 @@ export default function AUTClock() {
                   <button
                     type="button"
                     onClick={() => setDialOrientation((prev) => (prev === "heartlight" ? "zenith" : "heartlight"))}
-                    className="shrink-0 rounded-lg border border-zinc-700 bg-zinc-900/60 p-2 transition hover:bg-zinc-800"
+                    className="shrink-0 rounded-lg border border-zinc-700 bg-zinc-900/60 p-1.5 transition hover:bg-zinc-800 sm:p-2"
                     title={dialOrientation === "heartlight" ? "Switch to Zenith Mode (live present-moment tracking)" : "Switch to Heartlight Alignment (date navigation + celestial rings)"}
                   >
                     <img
                       src="/ray-dial-compass-toggle.png"
                       alt={dialOrientation === "heartlight" ? "Heartlight mode compass" : "Zenith mode compass"}
-                      className={`h-8 w-8 object-contain transition-transform duration-300 ${dialOrientation === "zenith" ? "rotate-0" : "rotate-45"}`}
+                      className={`h-6 w-6 object-contain transition-transform duration-300 sm:h-8 sm:w-8 ${dialOrientation === "zenith" ? "rotate-45" : "rotate-0"}`}
                     />
                   </button>
                 </div>
@@ -7494,13 +7494,13 @@ export default function AUTClock() {
                   <button
                     type="button"
                     onClick={() => setDialOrientation((prev) => (prev === "heartlight" ? "zenith" : "heartlight"))}
-                    className="shrink-0 rounded-lg border border-zinc-700 bg-zinc-900/60 p-2 transition hover:bg-zinc-800"
+                    className="shrink-0 rounded-lg border border-zinc-700 bg-zinc-900/60 p-1.5 transition hover:bg-zinc-800 sm:p-2"
                     title={dialOrientation === "heartlight" ? "Switch to Zenith Mode (live present-moment tracking)" : "Switch to Heartlight Alignment (date navigation + celestial rings)"}
                   >
                     <img
                       src="/ray-dial-compass-toggle.png"
                       alt={dialOrientation === "heartlight" ? "Heartlight mode compass" : "Zenith mode compass"}
-                      className={`h-8 w-8 object-contain transition-transform duration-300 ${dialOrientation === "zenith" ? "rotate-0" : "rotate-45"}`}
+                      className={`h-6 w-6 object-contain transition-transform duration-300 sm:h-8 sm:w-8 ${dialOrientation === "zenith" ? "rotate-45" : "rotate-0"}`}
                     />
                   </button>
                 </div>

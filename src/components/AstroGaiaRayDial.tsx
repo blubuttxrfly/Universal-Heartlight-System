@@ -270,7 +270,7 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
             Polaris Ray Dial
           </div>
           <div className="text-[10px] text-zinc-400">
-            Astrological & Planetary alignment centering Polaris
+            Astrological &amp; Planetary zenith alignment centering Polaris
           </div>
           <div className="text-lg font-semibold" style={{ color: gaiaRay.color }}>
             {gaiaRay.sign} {gaiaRay.symbol} {gaiaRay.name} Ray
@@ -282,7 +282,7 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
             onClick={() =>
               setOrientation(orientation === "heartlight" ? "zenith" : "heartlight")
             }
-            className="shrink-0 rounded-lg border border-zinc-700 bg-zinc-900/60 p-2 transition hover:bg-zinc-800"
+            className="shrink-0 rounded-lg border border-zinc-700 bg-zinc-900/60 p-1.5 transition hover:bg-zinc-800 sm:p-2"
             title={
               orientation === "heartlight"
                 ? "Switch to Polaris Zenith Mode (live present-moment tracking)"
@@ -296,8 +296,8 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
                   ? "Heartlight mode compass"
                   : "Polaris Zenith mode compass"
               }
-              className={`h-8 w-8 object-contain transition-transform duration-300 ${
-                orientation === "zenith" ? "rotate-0" : "rotate-45"
+              className={`h-6 w-6 object-contain transition-transform duration-300 sm:h-8 sm:w-8 ${
+                orientation === "zenith" ? "rotate-45" : "rotate-0"
               }`}
             />
           </button>

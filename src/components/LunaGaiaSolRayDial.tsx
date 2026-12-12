@@ -301,7 +301,7 @@ export function LunaGaiaSolRayDial({
                 prev === "zenith" ? "heartlight" : "zenith"
               )
             }
-            className="shrink-0 rounded-lg border border-zinc-700 bg-zinc-900/60 p-2 transition hover:bg-zinc-800"
+            className="shrink-0 rounded-lg border border-zinc-700 bg-zinc-900/60 p-1.5 transition hover:bg-zinc-800 sm:p-2"
             title={
               orientation === "zenith"
                 ? "Switch to Heartlight Alignment (Blue/Indigo cusp fixed at North)"
@@ -315,8 +315,8 @@ export function LunaGaiaSolRayDial({
                   ? "Zenith mode compass"
                   : "Heartlight mode compass"
               }
-              className={`h-8 w-8 object-contain transition-transform duration-300 ${
-                orientation === "zenith" ? "rotate-0" : "rotate-45"
+              className={`h-6 w-6 object-contain transition-transform duration-300 sm:h-8 sm:w-8 ${
+                orientation === "zenith" ? "rotate-45" : "rotate-0"
               }`}
             />
           </button>
