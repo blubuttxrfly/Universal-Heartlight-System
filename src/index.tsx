@@ -783,7 +783,7 @@ function MoonPhaseIcon({ phaseName, illumination }: { phaseName: string; illumin
 
   const illum = Math.max(0, Math.min(1, illumination));
   const normalized = phaseName.toLowerCase();
-  const isWaxing = normalized.includes("waxing") || normalized === "new moon";
+  const isWaxing = normalized.includes("waxing") || normalized === "new moon" || normalized.includes("first quarter");
   const isFull = illum >= 0.985;
   const isNew = illum <= 0.015;
 
