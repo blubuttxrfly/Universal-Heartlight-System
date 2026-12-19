@@ -79,6 +79,13 @@ const ORBIT_SAMPLES = 512;
 const INITIAL_DATE = new Date();
 const DEG2RAD = Math.PI / 180;
 
+/* ── Zodiac orientation offset ────────────────────────────────────────────
+   Rotates the entire zodiac ring, ray zones, and planet positions so the
+   Virgo/Libra cusp (ecliptic 180°) sits at the North point (top of screen).
+   All angular mappings — zodiac ring, ray zones, ecliptic grid, and planet
+   placements — add this constant to stay aligned with each other. ───────── */
+const RING_OFFSET = -Math.PI / 2;
+
 /* ── Fixed Visual Solar System (Apple Watch style) ───────────────────────── */
 // Canvas is fixed at 560×560 CSS px. All distances are in pixels from center.
 // The outer edge of the zodiac ring sits ~260 px from center.
@@ -460,10 +467,10 @@ function heliocentricPlacement(body: BodyName, when: Date): Placement {
   const vector = Astronomy.HelioVector(body as Astronomy.Body, time);
   const { lon, lat, dist } = toEcliptic(vector);
   const ringPx = RING_PX[body] ?? 0;
-  // Negate ecliptic longitude so planets revolve counter-clockwise on screen,
-  // matching the zodiac ring (Aries→Taurus→Gemini CCW) and the actual prograde
-  // direction of planetary orbits as seen from the north ecliptic pole.
-  const rad = -lon * DEG2RAD;
+  // RING_OFFSET rotates the entire wheel so Virgo/Libra cusp is North.
+  // Planets revolve counter-clockwise as ecliptic longitude increases,
+  // matching the zodiac ring and the actual prograde direction of orbits.
+  const rad = lon * DEG2RAD + RING_OFFSET;
   const world: Vec2 = {
     x: ringPx * Math.cos(rad),
     y: ringPx * Math.sin(rad),
@@ -491,10 +498,9 @@ function geocentricPlacement(body: BodyName, when: Date): Placement {
 
   // In geocentric mode Earth is at the center; each body gets its own
   // visually-placed ring radius so planets don't cluster on one line.
-  // Negate ecliptic longitude so planets revolve counter-clockwise on screen,
-  // matching the zodiac ring and the actual prograde direction of orbits.
+  // RING_OFFSET rotates the wheel so Virgo/Libra cusp is North.
   const radius = GEO_BODY_RADIUS[body] ?? GEO_RING_PX;
-  const rad = -lon * DEG2RAD;
+  const rad = lon * DEG2RAD + RING_OFFSET;
   const latitudeFactor = clamp(lat / 40, -1, 1);
   const world: Vec2 = {
     x: radius * Math.cos(rad),
@@ -2484,7 +2490,7 @@ function drawZodiacRing(
   for (let i = 0; i < 12; i += 1) {
     const hue = ZODIAC_HUES[i];
     const isCarbon = i === 9;
-    const angle = (i / 12) * Math.PI * 2;
+    const angle = (i / 12) * Math.PI * 2 + RING_OFFSET;
 
     // Tick marks crossing the ring boundary
     ctx.strokeStyle = isCarbon ? "rgba(255,255,255,0.35)" : hexToRgba(hue, 0.50);
@@ -2532,7 +2538,7 @@ function drawZodiacRing(
 
   // Degree ticks every 10°
   for (let deg = 0; deg < 360; deg += 10) {
-    const rad = deg * DEG2RAD;
+    const rad = deg * DEG2RAD + RING_OFFSET;
     const isMajor = deg % 30 === 0;
     const innerR = isMajor ? ringRadius * 0.96 : ringRadius * 0.98;
     const outerR = ringRadius * 1.03;
@@ -2608,8 +2614,8 @@ function drawRayZones(
     const hue = ZODIAC_HUES[i];
     const isActive = i === activeRayIndex;
     const isCarbon = i === 9;
-    const startAngle = (i / 12) * Math.PI * 2;
-    const endAngle = ((i + 1) / 12) * Math.PI * 2;
+    const startAngle = (i / 12) * Math.PI * 2 + RING_OFFSET;
+    const endAngle = ((i + 1) / 12) * Math.PI * 2 + RING_OFFSET;
 
     // Build polygon with same trig as labels (CCW: cos, -sin)
     ctx.beginPath();
@@ -2675,7 +2681,7 @@ function drawEclipticGrid(
   ctx.lineWidth = clamp(scale * 0.25, 0.3, 1.0);
 
   for (let deg = 0; deg < 360; deg += 30) {
-    const rad = deg * DEG2RAD;
+    const rad = deg * DEG2RAD + RING_OFFSET;
     const innerPoint = worldToScreen({
       x: Math.cos(rad) * innerRadius,
       y: Math.sin(rad) * innerRadius,
@@ -2830,11 +2836,10 @@ function drawBodies(
   });
 
   // Moon rendering: fixed pixel orbit around Earth.
-  // Negate ecliptic longitude so the Moon orbits Earth counter-clockwise on screen,
-  // matching the zodiac ring and the prograde direction of all planetary orbits.
+  // RING_OFFSET aligns the Moon's position with the rotated zodiac wheel.
   if (!earthPlacement || !moonGeo) return;
 
-  const moonAngle = -moonGeo.lon * DEG2RAD;
+  const moonAngle = moonGeo.lon * DEG2RAD + RING_OFFSET;
   const earthScreen = worldToScreen(earthPlacement.world);
 
   const moonOrbitPx = MOON_ORBIT_PX * scale;
