@@ -460,7 +460,10 @@ function heliocentricPlacement(body: BodyName, when: Date): Placement {
   const vector = Astronomy.HelioVector(body as Astronomy.Body, time);
   const { lon, lat, dist } = toEcliptic(vector);
   const ringPx = RING_PX[body] ?? 0;
-  const rad = lon * DEG2RAD;
+  // Negate ecliptic longitude so planets revolve counter-clockwise on screen,
+  // matching the zodiac ring (Aries→Taurus→Gemini CCW) and the actual prograde
+  // direction of planetary orbits as seen from the north ecliptic pole.
+  const rad = -lon * DEG2RAD;
   const world: Vec2 = {
     x: ringPx * Math.cos(rad),
     y: ringPx * Math.sin(rad),
@@ -488,8 +491,10 @@ function geocentricPlacement(body: BodyName, when: Date): Placement {
 
   // In geocentric mode Earth is at the center; each body gets its own
   // visually-placed ring radius so planets don't cluster on one line.
+  // Negate ecliptic longitude so planets revolve counter-clockwise on screen,
+  // matching the zodiac ring and the actual prograde direction of orbits.
   const radius = GEO_BODY_RADIUS[body] ?? GEO_RING_PX;
-  const rad = lon * DEG2RAD;
+  const rad = -lon * DEG2RAD;
   const latitudeFactor = clamp(lat / 40, -1, 1);
   const world: Vec2 = {
     x: radius * Math.cos(rad),
@@ -2825,9 +2830,11 @@ function drawBodies(
   });
 
   // Moon rendering: fixed pixel orbit around Earth.
+  // Negate ecliptic longitude so the Moon orbits Earth counter-clockwise on screen,
+  // matching the zodiac ring and the prograde direction of all planetary orbits.
   if (!earthPlacement || !moonGeo) return;
 
-  const moonAngle = moonGeo.lon * DEG2RAD;
+  const moonAngle = -moonGeo.lon * DEG2RAD;
   const earthScreen = worldToScreen(earthPlacement.world);
 
   const moonOrbitPx = MOON_ORBIT_PX * scale;
