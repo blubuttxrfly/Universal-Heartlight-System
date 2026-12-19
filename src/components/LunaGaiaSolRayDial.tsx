@@ -624,7 +624,7 @@ export function LunaGaiaSolRayDial({
           })}
         </g>
 
-        {/* ── Fixed upright Ray Key at center ── */}
+        {/* Ray Key */}
         <g
           transform={
             orientation === "zenith"
@@ -662,10 +662,11 @@ export function LunaGaiaSolRayDial({
           })()}
           <image
             href="/ray-key.png"
-            x="-744.7"
+            x="-669.3"
             y="-1766"
             width="1414"
             height="2000"
+            transform="scale(-1,1)"
             opacity="0.92"
           />
         </g>

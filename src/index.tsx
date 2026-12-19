@@ -545,13 +545,16 @@ function lerpColor(a: string, b: string, t: number): string {
   );
 }
 // Color for any conic Ray dial: windows ordered by `topIndex` placed at -PI/2 (top).
+// Reversed order (prograde): going CCW from top maps to increasing zodiac index,
+// matching the actual prograde direction of planetary revolutions.
 function colorForRayAngle(angle: number, windows: { color: string }[], topIndex: number): string {
-  const ordered = Array.from({ length: windows.length }, (_, i) => windows[(topIndex + i) % windows.length]);
+  const count = windows.length;
+  const ordered = Array.from({ length: count }, (_, i) => windows[(((topIndex - i) % count) + count) % count]);
   const angleFromTop = (angle + Math.PI / 2) % (2 * Math.PI);
   if (angleFromTop < 0) return ordered[0].color;
-  const t = (angleFromTop / (2 * Math.PI)) * windows.length;
-  const idx = Math.floor(t) % windows.length;
-  const nextIdx = (idx + 1) % windows.length;
+  const t = (angleFromTop / (2 * Math.PI)) * count;
+  const idx = Math.floor(t) % count;
+  const nextIdx = (idx + 1) % count;
   return lerpColor(ordered[idx].color, ordered[nextIdx].color, t - idx);
 }
 
@@ -2247,7 +2250,7 @@ const LUNA_RAY_WINDOWS: Array<{
 ];
 
 // Luna dial anchor: Indigo / Libra points north (top).
-const LUNA_TOP_INDEX = LUNA_RAY_WINDOWS.findIndex((r) => r.name === "Indigo");
+const LUNA_TOP_INDEX = LUNA_RAY_WINDOWS.findIndex((r) => r.name === "Blue");
 
 // Rays of the Week — two 12-hour cycles per day, flowing Saturday → Friday
 const WEEK_RAY_DAY_ORDER = [6, 0, 1, 2, 3, 4, 5]; // Saturday first
@@ -2595,7 +2598,7 @@ const RAY_READINGS: Record<string, RayReading> = {
 
 // Sol dial anchor: Indigo/Libra at top (North), matching Mabon (180° ecliptic).
 // This aligns the Sol Ray Dial with the Luna Ray Dial and the LGS Ray Dial.
-const SOL_TOP_INDEX = RAY_WINDOWS.findIndex((r) => r.name === "Indigo");
+const SOL_TOP_INDEX = RAY_WINDOWS.findIndex((r) => r.name === "Blue");
 
 // Helper: robust ray-index selection with modulo wrap & FP tolerance
 function rayIndexForAUT(hours: number): number {
@@ -4955,6 +4958,13 @@ export default function AUTClock() {
   const ringSizeClass = PRESENT_ONLY
     ? "max-w-[24rem] sm:max-w-[28rem] xl:max-w-[32rem]"
     : "max-w-[28rem] sm:max-w-[32rem] lg:max-w-[36rem] xl:max-w-[40rem]";
+  // Expanded dial sizes for Gaia and Sol Ray Dials — larger dials, less header room.
+  const gaiaDialSizeClass = PRESENT_ONLY
+    ? "max-w-[28rem] sm:max-w-[32rem] xl:max-w-[36rem]"
+    : "max-w-[32rem] sm:max-w-[36rem] lg:max-w-[40rem] xl:max-w-[44rem]";
+  const solDialSizeClass = PRESENT_ONLY
+    ? "max-w-[28rem] sm:max-w-[32rem] xl:max-w-[36rem]"
+    : "max-w-[32rem] sm:max-w-[36rem] lg:max-w-[40rem] xl:max-w-[44rem]";
   const weekRingSizeClass =
     "max-w-[18rem] sm:max-w-[21rem] lg:max-w-[23rem]";
   const weekRingLayoutClass = "flex flex-col items-center justify-center gap-6";
@@ -5089,9 +5099,10 @@ export default function AUTClock() {
     const count = RAY_WINDOWS.length;
     // Anchor Indigo/Libra at top (12 o'clock, -PI/2 in SVG polar convention),
     // matching Luna and Gaia dials. Blue/Indigo cusp = North.
+    // Prograde: segments arranged in reverse zodiac order (CCW from Libra).
     const offset = -Math.PI / 2;
     return RAY_WINDOWS.map((ray, index) => {
-      const dialPosition = ((index - SOL_TOP_INDEX + count) % count + count) % count;
+      const dialPosition = (((SOL_TOP_INDEX - index + count) % count) + count) % count;
       const startAngle = offset + dialPosition * segmentAngle;
       const endAngle = startAngle + segmentAngle;
       const midAngle = startAngle + segmentAngle / 2;
@@ -5135,12 +5146,14 @@ export default function AUTClock() {
       };
     });
   }, []);
-  // Sol cycle boundary ticks and AUT hour numbers (6 at north, matching Indigo/Libra anchor).
+  // Sol cycle boundary ticks and AUT hour numbers.
+  // Red (Aries) = hour 1, Blue (Virgo) = hour 6 at north.
+  // Prograde: hours increase CCW (negated offset) to match reversed zodiac segments.
   const solCycleTicks = useMemo(() => {
     return Array.from({ length: 13 }, (_, i) => {
       const hour = i; // 0..12
-      // Shift so hour 6 (Indigo start) is at north (-PI/2), matching the dial segment anchor
-      const angle = -Math.PI / 2 + ((hour - 6) / 12) * (2 * Math.PI);
+      // Hour 6 (Blue/Virgo) at north (-PI/2), prograde CCW direction. Red=1 anchor.
+      const angle = -Math.PI / 2 - ((hour - 6) / 12) * (2 * Math.PI);
       // Tick marks with breathing room outside the colored ring
       const inner = polarToCartesian(RING_OUTER_RADIUS + 0.5, angle);
       const outer = polarToCartesian(RING_OUTER_RADIUS + 5, angle);
@@ -5195,23 +5208,12 @@ export default function AUTClock() {
 
   const lunaRayProgressPct = Math.round(lunaRayProgress * 100);
 
-  /* ── Coligny month outer ring offset ──
-     Positions the outer month ring so the current month's midpoint
-     aligns with the Moon's actual ecliptic position on the inner ring.
-     This creates the unique alignment visible each Luna Year. */
+  /* ── Coligny month index ──
+     Used by the outer Coligny ring to identify the current Luna Month.
+     The ring rotates at its own slower rhythm via colignyRingRotationDeg. */
   const colignyMonthIndex = heartlightColignyMonth
     ? COLIGNY_MONTHS.findIndex((m) => m.name === heartlightColignyMonth.name)
     : COLIGNY_MONTHS.findIndex((m) => m.name === lunaSolSeason.currentMonth.name);
-  const colignyMonthOffset = useMemo(() => {
-    // Moon's angle on the inner ring (degrees clockwise from top)
-    // Indigo/Libra (180 degrees ecliptic) is at top
-    const moonAngleFromTop = ((normalizeDegrees(lunaMoonLon) - 180 + 360) % 360);
-    // Current month midpoint in a sequential 12-sector layout
-    const idx = colignyMonthIndex >= 0 ? colignyMonthIndex : 0;
-    const monthMidpoint = (idx + 0.5) * 30; // 30 degrees per sector
-    // Offset so current month midpoint = Moon angle
-    return (moonAngleFromTop - monthMidpoint + 360) % 360;
-  }, [lunaMoonLon, colignyMonthIndex]);
 
   // Days remaining in this zodiac sector (approximate based on Moon's orbital speed).
   // Moon moves ~13.2°/day, so 30° takes ~2.27 days.
@@ -5236,9 +5238,10 @@ export default function AUTClock() {
   const lunaDialSegments = useMemo(() => {
     const count = LUNA_RAY_WINDOWS.length;
     // Anchor Indigo/Libra at top (12 o'clock, -PI/2 in SVG polar convention).
+    // Prograde: segments arranged in reverse zodiac order (CCW from Libra).
     const offset = -Math.PI / 2;
     return LUNA_RAY_WINDOWS.map((ray, index) => {
-      const dialPosition = ((index - LUNA_TOP_INDEX + count) % count + count) % count;
+      const dialPosition = (((LUNA_TOP_INDEX - index + count) % count) + count) % count;
       const startAngle = offset + dialPosition * segmentAngle;
       const endAngle = startAngle + segmentAngle;
       const midAngle = startAngle + segmentAngle / 2;
@@ -5264,9 +5267,46 @@ export default function AUTClock() {
   }, [segmentAngle]);
 
   const lunaActiveSegment = lunaDialSegments[lunaRayIndex];
-  const lunaPointerAngle = lunaActiveSegment
-    ? lunaActiveSegment.startAngle + lunaRayProgress * segmentAngle
-    : Math.PI;
+
+  /* ── Two independent rhythms on the Luna Ray Dial ──
+
+     1. LUNA'S RAY (ZODIAC) POSITION — the fast rhythm.
+        Luna moves ~13°/day through the zodiac. This drives the inner
+        zodiac/Ray ring rotation and the Ray Key alignment. The inner
+        ring rotates so Luna's ACTUAL ecliptic position is at the top
+        under the Ray Key.
+
+     2. LUNA MONTH (COLIGNY) POSITION — the slower rhythm.
+        The lunation progress (0..1) through the current Coligny month
+        drives the outer month ring. This ring rotates at its own pace
+        so the current Luna Month is at the top, moving gracefully as
+        the month progresses from beginning through completion. */
+
+  // Fast rhythm: Luna's actual zodiac position on the inner ring.
+  // Progress is inverted because the dial's prograde (CCW) sector layout
+  // goes from the next sign boundary to the previous sign boundary,
+  // while ecliptic longitude increases from previous to next.
+  const lunaZodiacPointerAngle = useMemo(() => {
+    const count = LUNA_RAY_WINDOWS.length;
+    const dialPosition = (((LUNA_TOP_INDEX - lunaRayIndex + count) % count) + count) % count;
+    const startAngle = -Math.PI / 2 + dialPosition * segmentAngle;
+    return startAngle + (1 - lunaRayProgress) * segmentAngle;
+  }, [lunaRayIndex, lunaRayProgress, segmentAngle]);
+
+  // The inner ring and Ray Key follow Luna's fast zodiac rhythm.
+  const lunaPointerAngle = lunaZodiacPointerAngle;
+
+  /* ── Coligny outer ring rotation (slow rhythm) ──
+     The outer Coligny month ring rotates at its own pace, independent
+     of the inner zodiac ring. The rotation brings the current lunation
+     point to the top, drifting gracefully with each Luna Sol Day.
+     At completion of a month, the cusp of the next month arrives at top. */
+  const colignyRingRotationDeg = useMemo(() => {
+    if (dialOrientation !== "zenith") return 0;
+    const progress = lunation?.progress ?? 0.5;
+    const idx = colignyMonthIndex >= 0 ? colignyMonthIndex : 0;
+    return (idx - 1 + progress) * 30;
+  }, [dialOrientation, lunation, colignyMonthIndex]);
   // Conic-gradient ring path data for Luna dial: 360 thin wedges rendered as separate paths.
   const lunaConicWedges = useMemo(() => {
     const slices = 360;
@@ -5888,14 +5928,14 @@ export default function AUTClock() {
                     className="absolute inset-0 rounded-full"
                     style={{
                       background:
-                        "conic-gradient(from 0deg, #6366f1 0deg, #8b5cf6 30deg, #d946ef 60deg, #ffffff 90deg, #a5f3fc 120deg, #7dd3fc 150deg, #ef4444 180deg, #f97316 210deg, #facc15 240deg, #22c55e 270deg, #2dd4bf 300deg, #3b82f6 330deg, #6366f1 360deg)",
+                        "conic-gradient(from 0deg, #6366f1 0deg, #3b82f6 30deg, #2dd4bf 60deg, #22c55e 90deg, #facc15 120deg, #f97316 150deg, #ef4444 180deg, #7dd3fc 210deg, #a5f3fc 240deg, #ffffff 270deg, #d946ef 300deg, #8b5cf6 330deg, #6366f1 360deg)",
                     }}
                   />
                   <img
                     src="/ray-key.png"
                     alt=""
                     className="absolute top-1/2 left-1/2 h-[60%] w-auto object-contain opacity-90 pointer-events-none"
-                    style={{ transform: "translate(-50%, -50%)" }}
+                    style={{ transform: "translate(-50%, -50%) scaleX(-1)" }}
                   />
                 </div>
               </button>
@@ -7289,21 +7329,22 @@ export default function AUTClock() {
                           </text>
                         </g>
                       ))}
+                    </g>
 
-                      {/* ── Coligny month outer ring ──
-                          Rotates WITH the inner ring in Zenith mode; stays fixed
-                          in Heartlight Alignment mode. Current month aligns with
-                          the Ray Key at top. */}
-                      {(() => {
+                    {/* ── Coligny month outer ring ──
+                          Rotates at its OWN slower rhythm, independent of the
+                          inner zodiac ring. The current Luna Month is brought
+                          to the top, drifting gracefully as the lunation
+                          progresses from beginning through completion. */}
+                    {(() => {
                         const outerR = RING_OUTER_RADIUS + 22;
                         const outerInnerR = RING_OUTER_RADIUS + 12;
-                        const offsetDeg = colignyMonthOffset;
-                        const offsetRad = offsetDeg * (Math.PI / 180);
                         const currentName = heartlightColignyMonth?.name ?? lunaSolSeason.currentMonth.name;
                         return (
-                          <g>
+                          <g transform={dialOrientation === "zenith" ? `rotate(${colignyRingRotationDeg.toFixed(2)})` : undefined}>
                             {COLIGNY_MONTHS.map((month, i) => {
-                              const sectorStart = -Math.PI / 2 + offsetRad + i * (2 * Math.PI / 12);
+                              // Prograde: months go CCW (negated i direction)
+                              const sectorStart = -Math.PI / 2 - i * (2 * Math.PI / 12);
                               const sectorEnd = sectorStart + (2 * Math.PI / 12);
                               const midAngle = (sectorStart + sectorEnd) / 2;
                               const isCurrent = month.name === currentName;
@@ -7358,16 +7399,16 @@ export default function AUTClock() {
                           </g>
                         );
                       })()}
-                    </g>
 
-                    {/* Fixed north Ray Key pointer image in zenith mode; points to active Ray in Heartlight mode */}
+                    {/* Ray Key — points up to current alignment at top */}
                     <g transform={dialOrientation === "zenith" ? "rotate(0) scale(0.035)" : `rotate(${(lunaPointerAngle * 180) / Math.PI + 90}) scale(0.035)`}>
                       <image
                         href="/ray-key.png"
-                        x="-744.7"
+                        x="-669.3"
                         y="-1766"
                         width="1414"
                         height="2000"
+                        transform="scale(-1,1)"
                         opacity="0.92"
                       />
                     </g>
@@ -7434,7 +7475,7 @@ export default function AUTClock() {
 
             {/* ── Sol Ray Dial (when toggled to Sol) ── */}
             {clockDialMode === "sol" && (
-            <div className="mt-1 space-y-2">
+            <div className="mt-0 space-y-2">
               <div className="flex justify-center">
                   <DateTimeSelector
                     pendingDate={pendingDate}
@@ -7494,7 +7535,7 @@ export default function AUTClock() {
               </div>
 
               <div className="flex justify-center">
-                <div className={`relative aspect-square w-full ${ringSizeClass}`}>
+                <div className={`relative aspect-square w-full ${solDialSizeClass}`}>
                   {/* Toggle overlay — positioned at Ray Key bottom center */}
                   <div className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
                     <button
@@ -7623,7 +7664,8 @@ export default function AUTClock() {
                         const gateOuter = RING_OUTER_RADIUS + 10;
                         const gateLabelR = RING_OUTER_RADIUS + 14;
                         const solOrbitR = 52;
-                        const solAngle = -Math.PI / 2 + (normalizeDegrees(solZodiacPlacement.longitude) - 180) * (Math.PI / 180);
+                        // Prograde: negate ecliptic longitude so Sol moves CCW on screen
+                        const solAngle = -Math.PI / 2 - (normalizeDegrees(solZodiacPlacement.longitude) - 180) * (Math.PI / 180);
                         const solX = solOrbitR * Math.cos(solAngle);
                         const solY = solOrbitR * Math.sin(solAngle);
                         return (
@@ -7643,7 +7685,8 @@ export default function AUTClock() {
                             {/* Celtic gates */}
                             {HEARTLIGHT_GATE_DATA.map((gate) => {
                               const ecl = gate.eclipticDeg;
-                              const angle = -Math.PI / 2 + (ecl - 180) * (Math.PI / 180);
+                              // Prograde: negate ecliptic longitude so gates align CCW
+                              const angle = -Math.PI / 2 - (ecl - 180) * (Math.PI / 180);
                               const t1 = polarToCartesian(gateInner, angle);
                               const t2 = polarToCartesian(gateOuter, angle);
                               const lp = polarToCartesian(gateLabelR, angle);
@@ -7708,14 +7751,15 @@ export default function AUTClock() {
                         </g>
                       ))}
                     </g>
-                    {/* Fixed north Ray Key pointer image in zenith mode; points to active Ray in Heartlight mode */}
+                    {/* Ray Key — points up to current alignment at top */}
                     <g transform={dialOrientation === "zenith" ? "rotate(0) scale(0.035)" : `rotate(${(pointerAngle * 180) / Math.PI + 90}) scale(0.035)`}>
                       <image
                         href="/ray-key.png"
-                        x="-744.7"
+                        x="-669.3"
                         y="-1766"
                         width="1414"
                         height="2000"
+                        transform="scale(-1,1)"
                         opacity="0.92"
                       />
                     </g>
@@ -7725,7 +7769,7 @@ export default function AUTClock() {
 
               {/* Sol Ray Frequency */}
               {solZodiacPlacement && (
-                <div className="themed-subcard p-4 space-y-2">
+                <div className="themed-subcard p-4 space-y-2 mt-2">
                   <div className="text-xs uppercase tracking-wide text-zinc-400">Sol Ray Frequency</div>
                   <div className="flex items-center gap-3">
                     <span className="text-3xl">{solZodiacPlacement.zodiacSymbol}</span>
@@ -7806,7 +7850,7 @@ export default function AUTClock() {
 
             {/* ── Gaia Ray Dial (when toggled to Gaia) ── */}
             {clockDialMode === "gaia" && (
-            <div className="mt-1 space-y-2">
+            <div className="mt-0 space-y-2">
               <div className="flex justify-center">
                   <DateTimeSelector
                     pendingDate={pendingDate}
@@ -7850,7 +7894,7 @@ export default function AUTClock() {
                   sunriseDate={data.sunriseLocal}
                   sunsetDate={data.sunsetLocal}
                   rayReadings={RAY_READINGS}
-                  dialSizeClass={ringSizeClass}
+                  dialSizeClass={gaiaDialSizeClass}
                 />
               </div>
             </div>

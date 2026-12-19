@@ -86,14 +86,16 @@ function colorForRayAngle(
   windows: { color: string }[],
   topIndex: number
 ): string {
-  const ordered = Array.from({ length: windows.length }, (_, i) =>
-    windows[(topIndex + i) % windows.length]
+  const count = windows.length;
+  // Prograde: reversed order so CCW from top maps to increasing zodiac index.
+  const ordered = Array.from({ length: count }, (_, i) =>
+    windows[(((topIndex - i) % count) + count) % count]
   );
   const angleFromTop = (angle + Math.PI / 2) % (2 * Math.PI);
   if (angleFromTop < 0) return ordered[0].color;
-  const t = (angleFromTop / (2 * Math.PI)) * windows.length;
-  const idx = Math.floor(t) % windows.length;
-  const nextIdx = (idx + 1) % windows.length;
+  const t = (angleFromTop / (2 * Math.PI)) * count;
+  const idx = Math.floor(t) % count;
+  const nextIdx = (idx + 1) % count;
   return lerpColor(ordered[idx].color, ordered[nextIdx].color, t - idx);
 }
 
@@ -135,13 +137,16 @@ export default function GaiaRayDial({ lat, lon, sunriseDate, sunsetDate, now, or
   const rayProgress = (earthFacing.longitude % 30) / 30;
 
   // The Blue→Indigo cusp is north. Indigo (index 6) starts at north (-π/2).
-  const GAIA_TOP_INDEX = GAIA_RAY_WINDOWS.findIndex((r) => r.name === "Indigo");
+  const GAIA_TOP_INDEX = GAIA_RAY_WINDOWS.findIndex((r) => r.name === "Blue");
   const SEGMENT_ANGLE = (2 * Math.PI) / GAIA_RAY_WINDOWS.length;
 
   const dialSegments = useMemo(() => {
-    return Array.from({ length: GAIA_RAY_WINDOWS.length }, (_, i) => {
+    const count = GAIA_RAY_WINDOWS.length;
+    return Array.from({ length: count }, (_, i) => {
+      // Prograde: reverse zodiac order (CCW from Libra at top).
+      const dialPosition = (((GAIA_TOP_INDEX - i + count) % count) + count) % count;
       const startAngle =
-        -Math.PI / 2 + ((i + GAIA_TOP_INDEX) % GAIA_RAY_WINDOWS.length) * SEGMENT_ANGLE;
+        -Math.PI / 2 + dialPosition * SEGMENT_ANGLE;
       const endAngle = startAngle + SEGMENT_ANGLE;
       const midAngle = startAngle + SEGMENT_ANGLE / 2;
       const outerStart = polarToCartesian(RING_OUTER_RADIUS, startAngle);
@@ -401,7 +406,7 @@ export default function GaiaRayDial({ lat, lon, sunriseDate, sunsetDate, now, or
               ))}
             </g>
 
-            {/* Fixed upright Ray Key — outside rotated group */}
+            {/* Ray Key */}
             <g
               transform={
                 orientation === "zenith"
@@ -411,10 +416,11 @@ export default function GaiaRayDial({ lat, lon, sunriseDate, sunsetDate, now, or
             >
               <image
                 href="/ray-key.png"
-                x="-744.7"
+                x="-669.3"
                 y="-1766"
                 width="1414"
                 height="2000"
+                transform="scale(-1,1)"
                 opacity="0.92"
               />
             </g>

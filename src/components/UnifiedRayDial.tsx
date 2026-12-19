@@ -180,8 +180,10 @@ export function UnifiedRayDial({ lat, lon, date }: UnifiedDialProps) {
       ctx.fill();
 
       // ── Draw zodiac Ray Frequency sectors ──
+      // Prograde: reverse zodiac order (CCW from Indigo/Libra at top)
       for (let i = 0; i < 12; i++) {
-        const startAngle = -Math.PI / 2 + i * (Math.PI * 2 / 12);
+        const dialPosition = (((6 - i + 12) % 12) + 12) % 12;
+        const startAngle = -Math.PI / 2 + dialPosition * (Math.PI * 2 / 12);
         const endAngle = startAngle + Math.PI * 2 / 12;
         const hue = ZODIAC_HUES[i];
 
@@ -211,8 +213,10 @@ export function UnifiedRayDial({ lat, lon, date }: UnifiedDialProps) {
       ctx.stroke();
 
       // ── Zodiac symbols ──
+      // Prograde: reverse zodiac order to match sectors
       for (let i = 0; i < 12; i++) {
-        const midAngle = -Math.PI / 2 + (i + 0.5) * (Math.PI * 2 / 12);
+        const dialPosition = (((6 - i + 12) % 12) + 12) % 12;
+        const midAngle = -Math.PI / 2 + (dialPosition + 0.5) * (Math.PI * 2 / 12);
         const hue = ZODIAC_HUES[i];
         const lx = cx + labelRadius * Math.cos(midAngle);
         const ly = cy + labelRadius * Math.sin(midAngle);
@@ -265,7 +269,8 @@ export function UnifiedRayDial({ lat, lon, date }: UnifiedDialProps) {
 
       // ── Moon/Luna orbit and position ──
       const moonOrbitRadius = radius * 0.55;
-      const moonAngle = -Math.PI / 2 + normalizeDegrees(astro.moonLon) * DEG2RAD;
+      // Prograde: negate ecliptic longitude so Luna revolves CCW on screen
+      const moonAngle = -Math.PI / 2 - normalizeDegrees(astro.moonLon) * DEG2RAD;
       const moonX = cx + moonOrbitRadius * Math.cos(moonAngle);
       const moonY = cy + moonOrbitRadius * Math.sin(moonAngle);
 
@@ -307,7 +312,8 @@ export function UnifiedRayDial({ lat, lon, date }: UnifiedDialProps) {
 
       // ── Sun/Sol orbit and position ──
       const sunOrbitRadius = radius * 0.82;
-      const sunAngle = -Math.PI / 2 + normalizeDegrees(astro.sunLon) * DEG2RAD;
+      // Prograde: negate ecliptic longitude so Sol revolves CCW on screen
+      const sunAngle = -Math.PI / 2 - normalizeDegrees(astro.sunLon) * DEG2RAD;
       const sunX = cx + sunOrbitRadius * Math.cos(sunAngle);
       const sunY = cy + sunOrbitRadius * Math.sin(sunAngle);
 
@@ -359,7 +365,9 @@ export function UnifiedRayDial({ lat, lon, date }: UnifiedDialProps) {
       const sunZodiacIdx = Math.floor(normalizeDegrees(astro.sunLon) / 30) % 12;
       const moonZodiacIdx = Math.floor(normalizeDegrees(astro.moonLon) / 30) % 12;
       for (const [idx, label] of [[sunZodiacIdx, "Sol"], [moonZodiacIdx, "Luna"]] as const) {
-        const sectorStart = -Math.PI / 2 + idx * (Math.PI * 2 / 12);
+        // Prograde: reverse zodiac order to match sectors
+        const dialPosition = (((6 - idx + 12) % 12) + 12) % 12;
+        const sectorStart = -Math.PI / 2 + dialPosition * (Math.PI * 2 / 12);
         const sectorEnd = sectorStart + Math.PI * 2 / 12;
         const hue = ZODIAC_HUES[idx];
         ctx.strokeStyle = hexToRgba(hue, 0.5);

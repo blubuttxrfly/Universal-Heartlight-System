@@ -2631,7 +2631,10 @@ function drawRayZones(
 
     // Fill
     if (isCarbon) {
-      ctx.fillStyle = isActive ? `rgba(30,25,25,${0.28 * rayZoneOpacity / 0.08})` : `rgba(15,10,10,${0.18 * rayZoneOpacity / 0.08})`;
+      // Omni Ray (Capricorn): glow with Omni hue when Sol is active in this sector
+      ctx.fillStyle = isActive
+        ? `rgba(250,250,250,${0.25 * rayZoneOpacity / 0.08})`
+        : `rgba(15,10,10,${0.18 * rayZoneOpacity / 0.08})`;
     } else if (isActive) {
       ctx.fillStyle = hexToRgba(hue, 0.22 * (rayZoneOpacity / 0.08));
     } else {
@@ -2641,7 +2644,7 @@ function drawRayZones(
 
     // Boundary
     ctx.strokeStyle = isCarbon
-      ? (isActive ? `rgba(255,255,255,${0.45 * rayZoneOpacity / 0.08})` : `rgba(255,255,255,${0.20 * rayZoneOpacity / 0.08})`)
+      ? (isActive ? `rgba(250,250,250,${0.65 * rayZoneOpacity / 0.08})` : `rgba(255,255,255,${0.20 * rayZoneOpacity / 0.08})`)
       : (isActive ? hexToRgba(hue, 0.55 * (rayZoneOpacity / 0.08)) : hexToRgba(hue, 0.22 * (rayZoneOpacity / 0.08)));
     ctx.lineWidth = isActive ? 1.6 : 0.8;
     ctx.stroke();
@@ -2654,8 +2657,10 @@ function drawRayZones(
       const gy = center.y - Math.sin(midA) * sectorRadius * 0.65;
       const gr = ctx.createRadialGradient(gx, gy, 0, gx, gy, sectorRadius * 0.35);
       if (isCarbon) {
-        gr.addColorStop(0, `rgba(255,255,255,${rayZoneOpacity})`);
-        gr.addColorStop(1, "rgba(255,255,255,0)");
+        // Omni Ray glow: bright white-omni hue radiating outward
+        gr.addColorStop(0, `rgba(250,250,250,${rayZoneOpacity * 2.5})`);
+        gr.addColorStop(0.5, `rgba(250,250,250,${rayZoneOpacity * 1.2})`);
+        gr.addColorStop(1, "rgba(250,250,250,0)");
       } else {
         gr.addColorStop(0, hexToRgba(hue, 0.14 * (rayZoneOpacity / 0.08)));
         gr.addColorStop(1, hexToRgba(hue, 0));

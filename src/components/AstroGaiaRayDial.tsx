@@ -40,7 +40,9 @@ function normalizeLon(deg: number): number {
 }
 
 function planetAngle(eclipticDeg: number): number {
-  return -Math.PI / 2 + eclipticDeg * DEG2RAD + BASE_OFFSET;
+  // Prograde: negate ecliptic longitude so planets revolve CCW on screen,
+  // matching the actual prograde direction of planetary orbits.
+  return -Math.PI / 2 - eclipticDeg * DEG2RAD + BASE_OFFSET;
 }
 
 /* ── Planet data: 10 bodies ordered from Gaia ───────────────
@@ -91,7 +93,7 @@ const GAIA_RAY_WINDOWS = [
   { name: "ALL", color: "#7dd3fc", labelColor: "#f8fafc", sign: "Pisces", symbol: "\u2653\uFE0E" },
 ];
 
-const GAIA_TOP_INDEX = GAIA_RAY_WINDOWS.findIndex((r) => r.name === "Indigo");
+const GAIA_TOP_INDEX = GAIA_RAY_WINDOWS.findIndex((r) => r.name === "Blue");
 const SEGMENT_ANGLE = (2 * Math.PI) / GAIA_RAY_WINDOWS.length;
 
 const RING_VIEWBOX_PADDING = 36;
@@ -139,14 +141,16 @@ function colorForRayAngle(
   windows: { color: string }[],
   topIndex: number
 ): string {
-  const ordered = Array.from({ length: windows.length }, (_, i) =>
-    windows[(topIndex + i) % windows.length]
+  const count = windows.length;
+  // Prograde: reversed order so CCW from top maps to increasing zodiac index.
+  const ordered = Array.from({ length: count }, (_, i) =>
+    windows[(((topIndex - i) % count) + count) % count]
   );
   const angleFromTop = (angle + Math.PI / 2) % (2 * Math.PI);
   if (angleFromTop < 0) return ordered[0].color;
-  const t = (angleFromTop / (2 * Math.PI)) * windows.length;
-  const idx = Math.floor(t) % windows.length;
-  const nextIdx = (idx + 1) % windows.length;
+  const t = (angleFromTop / (2 * Math.PI)) * count;
+  const idx = Math.floor(t) % count;
+  const nextIdx = (idx + 1) % count;
   return lerpColor(ordered[idx].color, ordered[nextIdx].color, t - idx);
 }
 
@@ -181,10 +185,12 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
     [sunsetDate, lat, lon]
   );
 
-  /* Zenith screen angle: where the zenith sign sits on the unrotated dial */
+  /* Zenith screen angle: where the zenith sign sits on the unrotated dial.
+     Uses the same reversed (prograde) formula as dialSegments. */
   const activeSegment = useMemo(() => {
-    const startAngle =
-      -Math.PI / 2 + ((gaiaRayIndex + GAIA_TOP_INDEX) % GAIA_RAY_WINDOWS.length) * SEGMENT_ANGLE;
+    const count = GAIA_RAY_WINDOWS.length;
+    const dialPosition = (((GAIA_TOP_INDEX - gaiaRayIndex + count) % count) + count) % count;
+    const startAngle = -Math.PI / 2 + dialPosition * SEGMENT_ANGLE;
     return { startAngle, midAngle: startAngle + SEGMENT_ANGLE / 2 };
   }, [gaiaRayIndex]);
 
@@ -199,9 +205,12 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
 
   /* ── Dial segments ── */
   const dialSegments = useMemo(() => {
-    return Array.from({ length: GAIA_RAY_WINDOWS.length }, (_, i) => {
+    const count = GAIA_RAY_WINDOWS.length;
+    return Array.from({ length: count }, (_, i) => {
+      // Prograde: reverse zodiac order (CCW from Libra at top).
+      const dialPosition = (((GAIA_TOP_INDEX - i + count) % count) + count) % count;
       const startAngle =
-        -Math.PI / 2 + ((i + GAIA_TOP_INDEX) % GAIA_RAY_WINDOWS.length) * SEGMENT_ANGLE;
+        -Math.PI / 2 + dialPosition * SEGMENT_ANGLE;
       const endAngle = startAngle + SEGMENT_ANGLE;
       const midAngle = startAngle + SEGMENT_ANGLE / 2;
       const symbolRadius = RING_OUTER + 5;
@@ -520,7 +529,7 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
               })}
             </g>
 
-            {/* ── Fixed upright Ray Key at center ── */}
+            {/* Ray Key */}
             <g
               transform={
                 orientation === "zenith"
@@ -530,10 +539,11 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
             >
               <image
                 href="/ray-key.png"
-                x="-744.7"
+                x="-669.3"
                 y="-1766"
                 width="1414"
                 height="2000"
+                transform="scale(-1,1)"
                 opacity="0.92"
               />
             </g>
@@ -542,7 +552,7 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
       </div>
 
       {/* ── Polaris Ray Zenith ── */}
-      <div className="rounded-xl border border-sky-500/20 bg-slate-900/50 p-4">
+      <div className="rounded-xl border border-sky-500/20 bg-slate-900/50 p-4 mt-2">
         <div className="text-xs uppercase tracking-wide text-sky-300/70">
           Polaris Ray Zenith ☤
         </div>
