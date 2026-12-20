@@ -3723,6 +3723,11 @@ export default function AUTClock() {
   const [needsEmailLinking, setNeedsEmailLinking] = useState(false);
   const [emailLinkBusy, setEmailLinkBusy] = useState(false);
   const [emailLinkInput, setEmailLinkInput] = useState("");
+  const [interconnectEmailInput, setInterconnectEmailInput] = useState("");
+  const [interconnectBusy, setInterconnectBusy] = useState(false);
+  const [interconnectStatus, setInterconnectStatus] = useState("");
+  const [syncBusy, setSyncBusy] = useState(false);
+  const [syncStatus, setSyncStatus] = useState("");
   const profileSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSavedSnapshot = useRef<string>("");
   const refreshCoreProfileRef = useRef<(() => Promise<void>) | null>(null);
@@ -5629,6 +5634,121 @@ export default function AUTClock() {
     }
   }, [emailLinkInput]);
 
+  /* ── Interconnect Email: always available when signed in, lets a being
+     link or update their email for cross-device sign-in and profile sync ── */
+  const startInterconnectEmail = useCallback(async () => {
+    const email = interconnectEmailInput.trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setInterconnectStatus("Enter a valid email address.");
+      return;
+    }
+    setInterconnectBusy(true);
+    setInterconnectStatus("Sending confirmation email...");
+    try {
+      const res = await fetch("https://auth.heartlightia.com/api/auth/magic-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          email,
+          returnTo: typeof window !== "undefined" ? `${window.location.origin}?autReturn=1` : undefined,
+        }),
+      });
+      const data = (await res.json().catch(() => ({ error: "Unknown error" }))) as {
+        success?: boolean;
+        error?: string;
+      };
+      if (res.ok && data.success) {
+        setInterconnectStatus("Confirmation email sent. Check your inbox to complete interconnecting your email.");
+        setInterconnectEmailInput("");
+      } else {
+        setInterconnectStatus(data.error || "Could not send confirmation email.");
+      }
+    } catch {
+      setInterconnectStatus("Could not reach the Heartlightia auth service.");
+    } finally {
+      setInterconnectBusy(false);
+    }
+  }, [interconnectEmailInput]);
+
+  /* ── Manual sync: Gaian Birth data to central Redis ── */
+  const syncGaianBirthToRedis = useCallback(async () => {
+    if (!solarReturnActiveProfile) {
+      setSyncStatus("Select a Gaian Birth profile to sync first.");
+      return;
+    }
+    const cleanCode = normalizeSignatureCode(coreProfile.code);
+    if (cleanCode.length !== 9) {
+      setSyncStatus("A valid 9-digit C.E.S. is required to sync.");
+      return;
+    }
+    setSyncBusy(true);
+    setSyncStatus("Syncing Gaian Birth to your interconnected profile...");
+    try {
+      const p = solarReturnActiveProfile;
+      const res = await fetch(`https://auth.heartlightia.com/api/profile/${cleanCode}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          gaianBirth: {
+            birthYear: p.birthYear,
+            birthMonth: p.birthMonth,
+            birthDay: p.birthDay,
+            birthHour: p.birthHour,
+            birthMinute: p.birthMinute,
+            birthLat: p.birthLat,
+            birthLon: p.birthLon,
+            birthPlaceLabel: p.birthPlaceLabel,
+            birthTimezoneOffset: p.birthTimezoneOffset,
+            birthTimezoneOffsetStandard: p.birthTimezoneOffsetStandard,
+            birthTimeAccurateDST: p.birthTimeAccurateDST,
+            birthTimezoneLabel: p.birthTimezoneLabel,
+          },
+        }),
+      });
+      const data = await res.json().catch(() => ({ error: "Unknown error" }));
+      if (res.ok && data.success) {
+        setSyncStatus("Gaian Birth synced to your interconnected profile.");
+      } else {
+        setSyncStatus(data.error || "Could not sync Gaian Birth. Please try again.");
+      }
+    } catch {
+      setSyncStatus("Could not reach the Heartlightia auth service.");
+    } finally {
+      setSyncBusy(false);
+    }
+  }, [coreProfile.code, solarReturnActiveProfile]);
+
+  /* ── Manual sync: UI theme to central Redis ── */
+  const syncUiThemeToRedis = useCallback(async () => {
+    const cleanCode = normalizeSignatureCode(coreProfile.code);
+    if (cleanCode.length !== 9) {
+      setSyncStatus("A valid 9-digit C.E.S. is required to sync.");
+      return;
+    }
+    setSyncBusy(true);
+    setSyncStatus("Syncing UI theme to your interconnected profile...");
+    try {
+      const res = await fetch(`https://auth.heartlightia.com/api/profile/${cleanCode}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ uiTheme }),
+      });
+      const data = await res.json().catch(() => ({ error: "Unknown error" }));
+      if (res.ok && data.success) {
+        setSyncStatus("UI theme synced to your interconnected profile.");
+      } else {
+        setSyncStatus(data.error || "Could not sync UI theme. Please try again.");
+      }
+    } catch {
+      setSyncStatus("Could not reach the Heartlightia auth service.");
+    } finally {
+      setSyncBusy(false);
+    }
+  }, [coreProfile.code, uiTheme]);
+
   const refreshCoreProfile = useCallback(async () => {
     if (typeof fetch === "undefined") return;
     if (!deviceId) return;
@@ -6852,6 +6972,75 @@ export default function AUTClock() {
                     >
                       {emailLinkBusy ? "Sending…" : "Send Verification Email"}
                     </button>
+                  </div>
+                )}
+
+                {/* Interconnect Email — always available when signed in */}
+                {passkeySignedIn && !needsEmailLinking && (
+                  <div className="mt-4 rounded-lg border border-emerald-400/20 bg-emerald-400/5 p-4 space-y-3">
+                    <div className="text-xs uppercase tracking-[0.28em] text-emerald-300">Interconnect Email</div>
+                    <p className="text-xs text-zinc-300 leading-relaxed">
+                      {sessionEmail
+                        ? `Your interconnected email is ${sessionEmail}. You may update it below to receive a new confirmation.`
+                        : "Interconnect your email to enable cross-device sign-in and profile sync across all Heartlightia realms."}
+                    </p>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <input
+                        type="email"
+                        value={interconnectEmailInput}
+                        onChange={(event) => setInterconnectEmailInput(event.target.value)}
+                        placeholder="your@email.com"
+                        className="themed-input w-full rounded-lg px-3 py-2 text-base shadow-sm"
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") {
+                            event.preventDefault();
+                            startInterconnectEmail();
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="themed-button whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide disabled:opacity-60"
+                        onClick={startInterconnectEmail}
+                        disabled={interconnectBusy}
+                      >
+                        {interconnectBusy ? "Sending..." : "Send Confirmation"}
+                      </button>
+                    </div>
+                    {interconnectStatus ? (
+                      <div className="text-xs text-emerald-300">{interconnectStatus}</div>
+                    ) : null}
+                  </div>
+                )}
+
+                {/* Manual sync: Gaian Birth + UI theme to interconnected profile */}
+                {passkeySignedIn && (
+                  <div className="mt-4 rounded-lg border border-sky-400/20 bg-sky-400/5 p-4 space-y-3">
+                    <div className="text-xs uppercase tracking-[0.28em] text-sky-300">Interconnected Profile Sync</div>
+                    <p className="text-xs text-zinc-300 leading-relaxed">
+                      Manually sync your Gaian Birth data and saved UI theme to your interconnected online profile. This allows your preferences to flow across all Heartlightia realms.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className="themed-button rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide disabled:opacity-60"
+                        onClick={syncGaianBirthToRedis}
+                        disabled={syncBusy}
+                      >
+                        {syncBusy ? "Syncing..." : "Sync Gaian Birth"}
+                      </button>
+                      <button
+                        type="button"
+                        className="themed-button rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide disabled:opacity-60"
+                        onClick={syncUiThemeToRedis}
+                        disabled={syncBusy}
+                      >
+                        {syncBusy ? "Syncing..." : "Sync UI Theme"}
+                      </button>
+                    </div>
+                    {syncStatus ? (
+                      <div className="text-xs text-sky-300">{syncStatus}</div>
+                    ) : null}
                   </div>
                 )}
 
