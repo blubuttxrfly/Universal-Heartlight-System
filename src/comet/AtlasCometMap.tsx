@@ -586,7 +586,7 @@ function buildCanvasTheme(theme: string): CanvasThemeColors {
     rayZoneOpacity: 0.08,
   };
 
-  if (theme === "atlas") {
+  if (theme === "heartlightia") {
     return {
       background: "#060e1a",
       orbitStroke: "rgba(246,196,83,0.75)",
@@ -646,7 +646,7 @@ function HeartlightSystemMap() {
   const [rayOpen, setRayOpen] = useState(false);
   const [uiTheme, setUiTheme] = useState(() => {
     try {
-      return (localStorage.getItem("aut-ui-theme") ?? "normal") as "normal" | "retro" | "atlas";
+      return (localStorage.getItem("aut-ui-theme") ?? "normal") as "normal" | "retro" | "heartlightia";
     } catch {
       return "normal";
     }
@@ -656,7 +656,7 @@ function HeartlightSystemMap() {
   useEffect(() => {
     const handler = () => {
       try {
-        setUiTheme((localStorage.getItem("aut-ui-theme") ?? "normal") as "normal" | "retro" | "atlas");
+        setUiTheme((localStorage.getItem("aut-ui-theme") ?? "normal") as "normal" | "retro" | "heartlightia");
       } catch { /* ignore */ }
     };
     window.addEventListener("storage", handler);
@@ -666,12 +666,12 @@ function HeartlightSystemMap() {
   const THEME_FONT: Record<string, string> = {
     normal: "'Alice', ui-sans-serif",
     retro: "'JetBrains Mono', ui-monospace, monospace",
-    atlas: "'Alice', ui-sans-serif",
+    heartlightia: "'Alice', ui-sans-serif",
   };
   const THEME_TEXT: Record<string, string> = {
     normal: "#e4e4e7",
     retro: "#b8ffd1",
-    atlas: "#fffbef",
+    heartlightia: "#fffbef",
   };
   const [keyOpen, setKeyOpen] = useState(false);
   /* ── Extended Chart ──────────────────────────────────────────────── */
@@ -1058,37 +1058,37 @@ function HeartlightSystemMap() {
   );
   const heliocentricButtonClass = `px-3 py-1.5 text-xs font-bold transition ${
     hsmViewMode === "heliocentric"
-      ? uiTheme === "atlas"
+      ? uiTheme === "heartlightia"
         ? "bg-stone-100 text-amber-950 shadow-md shadow-amber-900/20 ring-1 ring-stone-300/50"
         : "bg-white text-slate-900 shadow-lg shadow-white/25 ring-1 ring-white/70"
-      : uiTheme === "atlas"
+      : uiTheme === "heartlightia"
       ? "text-stone-300/90 bg-stone-900/80 border border-stone-600/40 hover:bg-stone-700 hover:text-stone-100 font-medium"
       : "text-slate-400 bg-slate-900/70 border border-slate-700/50 hover:bg-slate-800 hover:text-slate-200 font-medium"
   }`;
   const gaianButtonClass = `px-3 py-1.5 text-xs font-bold transition ${
     hsmViewMode === "geocentric"
-      ? uiTheme === "atlas"
+      ? uiTheme === "heartlightia"
         ? "bg-stone-100 text-amber-950 shadow-md shadow-amber-900/20 ring-1 ring-stone-300/50"
         : "bg-white text-slate-900 shadow-lg shadow-white/25 ring-1 ring-white/70"
-      : uiTheme === "atlas"
+      : uiTheme === "heartlightia"
       ? "text-stone-300/90 bg-stone-900/80 border border-stone-600/40 hover:bg-stone-700 hover:text-stone-100 font-medium"
       : "text-slate-400 bg-slate-900/70 border border-slate-700/50 hover:bg-slate-800 hover:text-slate-200 font-medium"
   }`;
   const raySolarButtonClass = `px-3 py-1.5 text-xs font-bold transition ${
     rayViewMode === "solar"
-      ? uiTheme === "atlas"
+      ? uiTheme === "heartlightia"
         ? "bg-stone-100 text-amber-950 shadow-md shadow-amber-900/20 ring-1 ring-stone-300/50"
         : "bg-white text-slate-900 shadow-lg shadow-white/25 ring-1 ring-white/70"
-      : uiTheme === "atlas"
+      : uiTheme === "heartlightia"
       ? "text-stone-300/90 bg-stone-900/80 border border-stone-600/40 hover:bg-stone-700 hover:text-stone-100 font-medium"
       : "text-slate-400 bg-slate-900/70 border border-slate-700/50 hover:bg-slate-800 hover:text-slate-200 font-medium"
   }`;
   const rayGaianButtonClass = `px-3 py-1.5 text-xs font-bold transition ${
     rayViewMode === "gaian"
-      ? uiTheme === "atlas"
+      ? uiTheme === "heartlightia"
         ? "bg-stone-100 text-amber-950 shadow-md shadow-amber-900/20 ring-1 ring-stone-300/50"
         : "bg-white text-slate-900 shadow-lg shadow-white/25 ring-1 ring-white/70"
-      : uiTheme === "atlas"
+      : uiTheme === "heartlightia"
       ? "text-stone-300/90 bg-stone-900/80 border border-stone-600/40 hover:bg-stone-700 hover:text-stone-100 font-medium"
       : "text-slate-400 bg-slate-900/70 border border-slate-700/50 hover:bg-slate-800 hover:text-slate-200 font-medium"
   }`;
@@ -1133,7 +1133,7 @@ function HeartlightSystemMap() {
             <div className="inline-flex overflow-hidden rounded-xl ml-1">
               <button
                 type="button"
-                className={`atlas-theme-toggle ${rayGaianButtonClass}`}
+                className={`heartlightia-theme-toggle ${rayGaianButtonClass}`}
                 aria-pressed={rayViewMode === "gaian"}
                 onClick={() => setRayViewMode("gaian")}
               >
@@ -1141,7 +1141,7 @@ function HeartlightSystemMap() {
               </button>
               <button
                 type="button"
-                className={`atlas-theme-toggle ${raySolarButtonClass}`}
+                className={`heartlightia-theme-toggle ${raySolarButtonClass}`}
                 aria-pressed={rayViewMode === "solar"}
                 onClick={() => setRayViewMode("solar")}
               >
@@ -1612,7 +1612,7 @@ function HeartlightSystemMap() {
         <div className="inline-flex overflow-hidden rounded-xl">
           <button
             type="button"
-            className={`atlas-theme-toggle ${gaianButtonClass}`}
+            className={`heartlightia-theme-toggle ${gaianButtonClass}`}
             aria-pressed={hsmViewMode === "geocentric"}
             onClick={() => setHsmViewMode("geocentric")}
           >
@@ -1620,7 +1620,7 @@ function HeartlightSystemMap() {
           </button>
           <button
             type="button"
-            className={`atlas-theme-toggle ${heliocentricButtonClass}`}
+            className={`heartlightia-theme-toggle ${heliocentricButtonClass}`}
             aria-pressed={hsmViewMode === "heliocentric"}
             onClick={() => setHsmViewMode("heliocentric")}
           >

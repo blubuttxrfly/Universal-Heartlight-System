@@ -48,7 +48,7 @@
   --font-body: "JetBrains Mono", ui-monospace, monospace;
 }
 
-[data-theme="atlas"] {
+[data-theme="heartlightia"] {
   --bg: #0a0f1e;
   --bg-soft: radial-gradient(ellipse at 20% 20%, rgba(245, 213, 97, 0.12), transparent 45%),
     radial-gradient(ellipse at 80% 10%, rgba(168, 85, 247, 0.12), transparent 45%),
@@ -248,62 +248,62 @@ textarea {
   font: inherit;
 }
 
-/* Atlas Island theme */
-.atlas-bg {
+/* Heartlightia theme */
+.heartlightia-bg {
   background: var(--bg-soft);
 }
-.atlas-hex {
+.heartlightia-hex {
   background-image: radial-gradient(rgba(255, 215, 128, 0.08) 1px, transparent 0),
     radial-gradient(rgba(168, 85, 247, 0.07) 1px, transparent 0);
   background-size: 36px 36px, 32px 32px;
   background-position: 0 0, 16px 16px;
 }
-.atlas-panel {
+.heartlightia-panel {
   background: var(--panel);
   border: 1px solid var(--panel-border);
   box-shadow: var(--panel-shadow);
   border-radius: 22px;
 }
-.atlas-panel h1,
-.atlas-panel h2,
-.atlas-panel h3,
-.atlas-panel h4 {
+.heartlightia-panel h1,
+.heartlightia-panel h2,
+.heartlightia-panel h3,
+.heartlightia-panel h4 {
   color: var(--text);
   text-shadow: 0 0 14px rgba(255, 215, 128, 0.35), 0 0 28px rgba(168, 85, 247, 0.2);
 }
-.atlas-panel .rounded-xl,
-.atlas-panel .rounded-2xl,
-.atlas-panel section {
+.heartlightia-panel .rounded-xl,
+.heartlightia-panel .rounded-2xl,
+.heartlightia-panel section {
   background: var(--panel);
   border-color: var(--panel-border);
   box-shadow: var(--panel-shadow);
   border-radius: 18px;
 }
-.atlas-panel .text-slate-300,
-.atlas-panel .text-zinc-300,
-.atlas-panel .text-zinc-400 {
+.heartlightia-panel .text-slate-300,
+.heartlightia-panel .text-zinc-300,
+.heartlightia-panel .text-zinc-400 {
   color: var(--muted) !important;
 }
-.atlas-panel .progress-track {
+.heartlightia-panel .progress-track {
   background: linear-gradient(90deg, rgba(255, 215, 128, 0.22), rgba(168, 85, 247, 0.12));
 }
-.atlas-panel .progress-fill {
+.heartlightia-panel .progress-fill {
   background: linear-gradient(90deg, var(--accent), var(--accent-2));
   box-shadow: 0 0 14px rgba(255, 215, 128, 0.5);
 }
 /* Atlas Island: default golden buttons — excludes toggle, utility, and icon-only buttons */
-.atlas-panel button:not(.atlas-theme-toggle):not(.atlas-clean-btn):not(.atlas-icon-btn):not([role="switch"]):not([aria-pressed]) {
+.heartlightia-panel button:not(.heartlightia-theme-toggle):not(.heartlightia-clean-btn):not(.heartlightia-icon-btn):not([role="switch"]):not([aria-pressed]) {
   border-color: var(--button-border) !important;
   background: var(--button-bg);
   color: var(--text) !important;
   box-shadow: 0 10px 32px rgba(14, 165, 233, 0.15), 0 0 0 1px rgba(255, 223, 128, 0.65);
   border-radius: 999px;
 }
-.atlas-panel button:not(.atlas-theme-toggle):not(.atlas-clean-btn):not(.atlas-icon-btn):not([role="switch"]):not([aria-pressed]):hover {
+.heartlightia-panel button:not(.heartlightia-theme-toggle):not(.heartlightia-clean-btn):not(.heartlightia-icon-btn):not([role="switch"]):not([aria-pressed]):hover {
   background: color-mix(in srgb, rgba(255, 215, 128, 0.34) 60%, var(--button-bg) 40%);
 }
 /* Atlas Theme: Toggle buttons (Solar / Gaian) ── match CURRENT DATE golden-purple */
-.atlas-panel button.atlas-theme-toggle[aria-pressed="true"] {
+.heartlightia-panel button.heartlightia-theme-toggle[aria-pressed="true"] {
   background: linear-gradient(135deg, rgba(255, 215, 128, 0.85), rgba(168, 85, 247, 0.65)) !important;
   color: #ffffff !important;
   border-color: rgba(255, 223, 128, 0.7) !important;
@@ -313,7 +313,7 @@ textarea {
     inset 0 1px 0 rgba(255, 255, 255, 0.3);
   font-weight: 600;
 }
-.atlas-panel button.atlas-theme-toggle[aria-pressed="false"] {
+.heartlightia-panel button.heartlightia-theme-toggle[aria-pressed="false"] {
   background: rgba(30, 25, 45, 0.55) !important;
   color: rgba(180, 160, 210, 0.45) !important;
   border-color: rgba(168, 85, 247, 0.25) !important;
@@ -321,7 +321,7 @@ textarea {
     inset 0 1px 0 rgba(255, 255, 255, 0.04);
   font-weight: 500;
 }
-.atlas-panel button.atlas-theme-toggle[aria-pressed="false"]:hover {
+.heartlightia-panel button.heartlightia-theme-toggle[aria-pressed="false"]:hover {
   background: rgba(45, 35, 65, 0.65) !important;
   color: rgba(210, 190, 240, 0.65) !important;
   border-color: rgba(168, 85, 247, 0.45) !important;
@@ -329,16 +329,16 @@ textarea {
     0 0 8px rgba(168, 85, 247, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
-.atlas-panel input,
-.atlas-panel select,
-.atlas-panel textarea {
+.heartlightia-panel input,
+.heartlightia-panel select,
+.heartlightia-panel textarea {
   background: var(--input-bg);
   border: 1px solid var(--input-border);
   color: var(--text);
 }
-.atlas-panel input:focus,
-.atlas-panel select:focus,
-.atlas-panel textarea:focus {
+.heartlightia-panel input:focus,
+.heartlightia-panel select:focus,
+.heartlightia-panel textarea:focus {
   outline: none;
   box-shadow: 0 0 0 2px var(--accent-soft);
 }

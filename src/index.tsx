@@ -25,7 +25,8 @@ import { LunaGaiaSolRayDial } from "./components/LunaGaiaSolRayDial";
 import { DateTimeSelector } from "./components/DateTimeSelector";
 import { useSmoothAUT } from "./hooks/useSmoothAUT";
 import { useSolarReturn } from "./hooks/useSolarReturn";
-import { makeBirthDateUTC } from "./lib/extendedChart";
+import { makeBirthDateUTC, ZODIAC_HUES } from "./lib/extendedChart";
+import { computeZenith } from "./lib/gaiaSolAlignments";
 import { detectTimezoneSync } from "./lib/timezone";
 import tzLookup from "tz-lookup";
 
@@ -206,8 +207,8 @@ const RING_VIEWBOX_MIN = -RING_OUTER_RADIUS - RING_VIEWBOX_PADDING;
 const RING_VIEWBOX_SIZE = (RING_OUTER_RADIUS + RING_VIEWBOX_PADDING) * 2;
 const COMPASS_CARDINALS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
 const UI_THEME_STORAGE_KEY = "aut-ui-theme";
-const ATLAS_THEMES_STORAGE_KEY = "aut-atlas-saved-themes";
-const ATLAS_ACTIVE_THEME_STORAGE_KEY = "aut-atlas-active-theme";
+const HEARTLIGHTIA_THEMES_STORAGE_KEY = "aut-heartlightia-saved-themes";
+const HEARTLIGHTIA_ACTIVE_THEME_STORAGE_KEY = "aut-heartlightia-active-theme";
 const PANEL_OPTIONS: Array<{ id: PanelId; label: string }> = [
   { id: "clock", label: "Universal Ray Dial" },
   { id: "cosmic", label: "Cosmic Calendar" },
@@ -454,7 +455,7 @@ function readStoredTheme(): UITheme {
   if (typeof window === "undefined") return "normal";
   try {
     const stored = window.localStorage.getItem(UI_THEME_STORAGE_KEY);
-    return stored === "retro" || stored === "normal" || stored === "atlas" ? stored : "normal";
+    return stored === "retro" || stored === "normal" || stored === "heartlightia" ? stored : "normal";
   } catch {
     return "normal";
   }
@@ -3584,10 +3585,10 @@ export default function AUTClock() {
   const [compassAbsolute, setCompassAbsolute] = useState(false);
   const [uiTheme, setUiTheme] = useState<UITheme>(() => readStoredTheme());
   const [sparkleEnabled, setSparkleEnabled] = useState(true);
-  const [atlasTone, setAtlasTone] = useState<"lux" | "umbra">(() => {
+  const [heartlightiaTone, setHeartlightiaTone] = useState<"lux" | "umbra">(() => {
     if (typeof window === "undefined") return "umbra";
     try {
-      const raw = localStorage.getItem(ATLAS_ACTIVE_THEME_STORAGE_KEY);
+      const raw = localStorage.getItem(HEARTLIGHTIA_ACTIVE_THEME_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed?.tone === "lux" || parsed?.tone === "umbra") return parsed.tone;
@@ -3595,10 +3596,10 @@ export default function AUTClock() {
     } catch { /* ignore */ }
     return "umbra";
   });
-  const [atlasHueA, setAtlasHueA] = useState(() => {
+  const [heartlightiaHueA, setHeartlightiaHueA] = useState(() => {
     if (typeof window === "undefined") return "#f6c453";
     try {
-      const raw = localStorage.getItem(ATLAS_ACTIVE_THEME_STORAGE_KEY);
+      const raw = localStorage.getItem(HEARTLIGHTIA_ACTIVE_THEME_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (typeof parsed?.hueA === "string" && parsed.hueA.startsWith("#")) return parsed.hueA;
@@ -3606,10 +3607,10 @@ export default function AUTClock() {
     } catch { /* ignore */ }
     return "#f6c453";
   });
-  const [atlasHueB, setAtlasHueB] = useState(() => {
+  const [heartlightiaHueB, setHeartlightiaHueB] = useState(() => {
     if (typeof window === "undefined") return "#b98cff";
     try {
-      const raw = localStorage.getItem(ATLAS_ACTIVE_THEME_STORAGE_KEY);
+      const raw = localStorage.getItem(HEARTLIGHTIA_ACTIVE_THEME_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (typeof parsed?.hueB === "string" && parsed.hueB.startsWith("#")) return parsed.hueB;
@@ -3617,10 +3618,10 @@ export default function AUTClock() {
     } catch { /* ignore */ }
     return "#b98cff";
   });
-  const [atlasHueBorder, setAtlasHueBorder] = useState(() => {
+  const [heartlightiaHueBorder, setHeartlightiaHueBorder] = useState(() => {
     if (typeof window === "undefined") return "#f6c453";
     try {
-      const raw = localStorage.getItem(ATLAS_ACTIVE_THEME_STORAGE_KEY);
+      const raw = localStorage.getItem(HEARTLIGHTIA_ACTIVE_THEME_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (typeof parsed?.hueBorder === "string" && parsed.hueBorder.startsWith("#")) return parsed.hueBorder;
@@ -3628,10 +3629,10 @@ export default function AUTClock() {
     } catch { /* ignore */ }
     return "#f6c453";
   });
-  const [atlasHuePanel, setAtlasHuePanel] = useState(() => {
+  const [heartlightiaHuePanel, setHeartlightiaHuePanel] = useState(() => {
     if (typeof window === "undefined") return "#0f172a";
     try {
-      const raw = localStorage.getItem(ATLAS_ACTIVE_THEME_STORAGE_KEY);
+      const raw = localStorage.getItem(HEARTLIGHTIA_ACTIVE_THEME_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (typeof parsed?.huePanel === "string" && parsed.huePanel.startsWith("#")) return parsed.huePanel;
@@ -3639,10 +3640,10 @@ export default function AUTClock() {
     } catch { /* ignore */ }
     return "#0f172a";
   });
-  const [atlasHueBg, setAtlasHueBg] = useState(() => {
+  const [heartlightiaHueBg, setHeartlightiaHueBg] = useState(() => {
     if (typeof window === "undefined") return "#0b1220";
     try {
-      const raw = localStorage.getItem(ATLAS_ACTIVE_THEME_STORAGE_KEY);
+      const raw = localStorage.getItem(HEARTLIGHTIA_ACTIVE_THEME_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (typeof parsed?.hueBg === "string" && parsed.hueBg.startsWith("#")) return parsed.hueBg;
@@ -3650,10 +3651,10 @@ export default function AUTClock() {
     } catch { /* ignore */ }
     return "#0b1220";
   });
-  const [atlasHueText, setAtlasHueText] = useState(() => {
+  const [heartlightiaHueText, setHeartlightiaHueText] = useState(() => {
     if (typeof window === "undefined") return "#fffbef";
     try {
-      const raw = localStorage.getItem(ATLAS_ACTIVE_THEME_STORAGE_KEY);
+      const raw = localStorage.getItem(HEARTLIGHTIA_ACTIVE_THEME_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (typeof parsed?.hueText === "string" && parsed.hueText.startsWith("#")) return parsed.hueText;
@@ -3661,10 +3662,10 @@ export default function AUTClock() {
     } catch { /* ignore */ }
     return "#fffbef";
   });
-  const [atlasThemeName, setAtlasThemeName] = useState(() => {
+  const [heartlightiaThemeName, setHeartlightiaThemeName] = useState(() => {
     if (typeof window === "undefined") return "";
     try {
-      const raw = localStorage.getItem(ATLAS_ACTIVE_THEME_STORAGE_KEY);
+      const raw = localStorage.getItem(HEARTLIGHTIA_ACTIVE_THEME_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (typeof parsed?.name === "string") return parsed.name;
@@ -3672,7 +3673,7 @@ export default function AUTClock() {
     } catch { /* ignore */ }
     return "";
   });
-  const [savedAtlasThemes, setSavedAtlasThemes] = useState<
+  const [savedHeartlightiaThemes, setSavedHeartlightiaThemes] = useState<
     Array<{
       id: string;
       name: string;
@@ -3687,7 +3688,7 @@ export default function AUTClock() {
   >(() => {
     if (typeof window === "undefined") return [];
     try {
-      const raw = localStorage.getItem(ATLAS_THEMES_STORAGE_KEY);
+      const raw = localStorage.getItem(HEARTLIGHTIA_THEMES_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) return parsed;
@@ -3888,7 +3889,7 @@ export default function AUTClock() {
                     : coreProfile.photoData,
                 };
                 setCoreProfile(loadedProfile);
-                setPasskeyStatus(`Welcome, ${loadedProfile.name || 'Atlas Being'}!`);
+                setPasskeyStatus(`Welcome, ${loadedProfile.name || 'Heartlight Being'}!`);
                 if (typeof window !== "undefined") {
                   try {
                     localStorage.setItem(CES_PROFILE_STORAGE_KEY, JSON.stringify(loadedProfile));
@@ -3910,7 +3911,7 @@ export default function AUTClock() {
                       updatedAt: typeof profileData.updatedAt === "number" ? profileData.updatedAt : undefined,
                     };
                     setCoreProfile(loadedProfile);
-                    setPasskeyStatus(`Welcome, ${loadedProfile.name || 'Atlas Being'}!`);
+                    setPasskeyStatus(`Welcome, ${loadedProfile.name || 'Heartlight Being'}!`);
                     if (typeof window !== "undefined") {
                       try {
                         localStorage.setItem(CES_PROFILE_STORAGE_KEY, JSON.stringify(loadedProfile));
@@ -3995,37 +3996,37 @@ export default function AUTClock() {
     }
   }, [coreProfile]);
 
-  // Persist current Atlas Island theme hues + name to localStorage
+  // Persist current Heartlightia theme hues + name to localStorage
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
       localStorage.setItem(
-        ATLAS_ACTIVE_THEME_STORAGE_KEY,
+        HEARTLIGHTIA_ACTIVE_THEME_STORAGE_KEY,
         JSON.stringify({
-          tone: atlasTone,
-          hueA: atlasHueA,
-          hueB: atlasHueB,
-          hueBorder: atlasHueBorder,
-          huePanel: atlasHuePanel,
-          hueBg: atlasHueBg,
-          hueText: atlasHueText,
-          name: atlasThemeName,
+          tone: heartlightiaTone,
+          hueA: heartlightiaHueA,
+          hueB: heartlightiaHueB,
+          hueBorder: heartlightiaHueBorder,
+          huePanel: heartlightiaHuePanel,
+          hueBg: heartlightiaHueBg,
+          hueText: heartlightiaHueText,
+          name: heartlightiaThemeName,
         })
       );
     } catch {
       // ignore storage errors
     }
-  }, [atlasTone, atlasHueA, atlasHueB, atlasHueBorder, atlasHuePanel, atlasHueBg, atlasHueText, atlasThemeName]);
+  }, [heartlightiaTone, heartlightiaHueA, heartlightiaHueB, heartlightiaHueBorder, heartlightiaHuePanel, heartlightiaHueBg, heartlightiaHueText, heartlightiaThemeName]);
 
-  // Persist saved Atlas Island themes list to localStorage
+  // Persist saved Heartlightia themes list to localStorage
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
-      localStorage.setItem(ATLAS_THEMES_STORAGE_KEY, JSON.stringify(savedAtlasThemes));
+      localStorage.setItem(HEARTLIGHTIA_THEMES_STORAGE_KEY, JSON.stringify(savedHeartlightiaThemes));
     } catch {
       // ignore storage errors
     }
-  }, [savedAtlasThemes]);
+  }, [savedHeartlightiaThemes]);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 100);
@@ -4118,35 +4119,35 @@ export default function AUTClock() {
     if (typeof document !== "undefined") {
       const presetBase = THEME_PRESETS[uiTheme];
       const tonePreset =
-        uiTheme === "atlas"
-          ? atlasTone === "lux"
+        uiTheme === "heartlightia"
+          ? heartlightiaTone === "lux"
             ? { ...presetBase, ...(presetBase.lux ?? {}) }
             : { ...presetBase, ...(presetBase.umbra ?? {}) }
           : presetBase;
 
       const preset =
-        uiTheme === "atlas"
+        uiTheme === "heartlightia"
           ? (() => {
-              const accentSoft = hexToRgba(atlasHueA, 0.22);
-              const buttonBorder = hexToRgba(atlasHueA, 0.65);
-              const inputBorder = hexToRgba(atlasHueA, 0.45);
-              const panelBorder = hexToRgba(atlasHueBorder, 0.78);
-              const panel = `linear-gradient(160deg, ${hexToRgba(atlasHuePanel, 0.9)}, ${hexToRgba(
-                atlasHuePanel,
+              const accentSoft = hexToRgba(heartlightiaHueA, 0.22);
+              const buttonBorder = hexToRgba(heartlightiaHueA, 0.65);
+              const inputBorder = hexToRgba(heartlightiaHueA, 0.45);
+              const panelBorder = hexToRgba(heartlightiaHueBorder, 0.78);
+              const panel = `linear-gradient(160deg, ${hexToRgba(heartlightiaHuePanel, 0.9)}, ${hexToRgba(
+                heartlightiaHuePanel,
                 0.72
               )})`;
-              const background = atlasHueBg;
-              const backgroundSoft = hexToRgba(atlasHueBg, 0.65);
+              const background = heartlightiaHueBg;
+              const backgroundSoft = hexToRgba(heartlightiaHueBg, 0.65);
               const baseButtonBg = tonePreset.buttonBg ?? "";
               const buttonBg = baseButtonBg
-                ? baseButtonBg.replace("#f6c453", atlasHueA).replace("#b98cff", atlasHueB)
-                : `linear-gradient(145deg, ${hexToRgba(atlasHueA, 0.9)}, ${hexToRgba(atlasHueB, 0.78)})`;
-              const textColor = atlasHueText;
-              const muted = hexToRgba(atlasHueText, 0.75);
+                ? baseButtonBg.replace("#f6c453", heartlightiaHueA).replace("#b98cff", heartlightiaHueB)
+                : `linear-gradient(145deg, ${hexToRgba(heartlightiaHueA, 0.9)}, ${hexToRgba(heartlightiaHueB, 0.78)})`;
+              const textColor = heartlightiaHueText;
+              const muted = hexToRgba(heartlightiaHueText, 0.75);
               return {
                 ...tonePreset,
-                accent: atlasHueA,
-                accent2: atlasHueB,
+                accent: heartlightiaHueA,
+                accent2: heartlightiaHueB,
                 accentSoft,
                 buttonBg,
                 buttonBorder,
@@ -4155,7 +4156,7 @@ export default function AUTClock() {
                 background,
                 backgroundSoft,
                 panelBorder,
-                panelShadow: tonePreset.panelShadow?.replace(/rgba\(\s*255\s*,\s*223\s*,\s*128[^)]*\)/g, hexToRgba(atlasHueBorder, 0.45)) ?? tonePreset.panelShadow,
+                panelShadow: tonePreset.panelShadow?.replace(/rgba\(\s*255\s*,\s*223\s*,\s*128[^)]*\)/g, hexToRgba(heartlightiaHueBorder, 0.45)) ?? tonePreset.panelShadow,
                 text: textColor,
                 muted,
               };
@@ -4185,7 +4186,7 @@ export default function AUTClock() {
       Object.entries(vars).forEach(([key, value]) => root.style.setProperty(key, value));
       document.body.dataset.autTheme = uiTheme;
     }
-  }, [uiTheme, atlasTone, atlasHueA, atlasHueB, atlasHueBorder, atlasHuePanel, atlasHueBg, atlasHueText]);
+  }, [uiTheme, heartlightiaTone, heartlightiaHueA, heartlightiaHueB, heartlightiaHueBorder, heartlightiaHuePanel, heartlightiaHueBg, heartlightiaHueText]);
 
 
   useEffect(() => {
@@ -4561,6 +4562,18 @@ export default function AUTClock() {
     }
   }, [dialDate, coords.lat, coords.lon]);
 
+  /* Gaia zenith Ray placement — mirrors AstroGaiaRayDial's internal
+     computeZenith logic so the sparkle theme stays in sync with the
+     selected Gaia Ray Dial (healed from syncing with Sol) */
+  const gaiaActiveRayColor = useMemo(() => {
+    try {
+      const zenith = computeZenith(dialDate, coords.lat, coords.lon);
+      return ZODIAC_HUES[zenith.signIndex] ?? "#a855f7";
+    } catch {
+      return "#a855f7";
+    }
+  }, [dialDate, coords.lat, coords.lon]);
+
   /* Celtic gate data for Sol Ray Dial Heartlight mode */
   const HEARTLIGHT_GATE_DATA = [
     { name: "Ostara", eclipticDeg: 0, color: "#ef4444" },
@@ -4780,17 +4793,17 @@ export default function AUTClock() {
   const _rayProgressPct = Math.round(rayProgress * 100);
   void _rayProgressPct; // kept for future progress UI
 
-  // Atlas theme sparkle click effect (Ray-hued accent)
+  // Sparkle click effect (Ray-hued accent)
   useEffect(() => {
     if (typeof document === "undefined") return;
     if (!sparkleEnabled) return;
 
-    const styleId = "atlas-sparkle-styles";
+    const styleId = "sparkle-styles";
     if (!document.getElementById(styleId)) {
       const styleEl = document.createElement("style");
       styleEl.id = styleId;
       styleEl.textContent = `
-        .atlas-sparkle {
+        .sparkle {
           position: fixed;
           pointer-events: none;
           width: 22px;
@@ -4798,54 +4811,54 @@ export default function AUTClock() {
           border-radius: 50%;
           background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.9), transparent 65%);
           mix-blend-mode: screen;
-          animation: atlas-sparkle-bloom 520ms ease-out forwards;
-          filter: drop-shadow(0 0 6px var(--atlas-ray, #a855f7));
+          animation: sparkle-bloom 520ms ease-out forwards;
+          filter: drop-shadow(0 0 6px var(--sparkle-ray, #a855f7));
           z-index: 9999;
         }
-        .atlas-sparkle::after {
+        .sparkle::after {
           content: "";
           position: absolute;
           inset: 2px;
-          background: conic-gradient(from 0deg, var(--atlas-ray, #a855f7), rgba(255,255,255,0.75), var(--atlas-ray, #a855f7));
+          background: conic-gradient(from 0deg, var(--sparkle-ray, #a855f7), rgba(255,255,255,0.75), var(--sparkle-ray, #a855f7));
           mask: radial-gradient(circle, transparent 35%, black 36%);
           border-radius: 50%;
           opacity: 0.85;
         }
-        .atlas-dust {
+        .sparkle-dust {
           position: fixed;
           pointer-events: none;
           width: 10px;
           height: 10px;
           border-radius: 50%;
-          background: radial-gradient(circle at 45% 45%, rgba(255,255,255,0.9), rgba(255,255,255,0.6) 30%, var(--atlas-ray, #d946ef) 60%, rgba(0,0,0,0) 78%);
+          background: radial-gradient(circle at 45% 45%, rgba(255,255,255,0.9), rgba(255,255,255,0.6) 30%, var(--sparkle-ray, #d946ef) 60%, rgba(0,0,0,0) 78%);
           mix-blend-mode: screen;
-          animation: atlas-dust-drift 620ms ease-out forwards;
+          animation: sparkle-dust-drift 620ms ease-out forwards;
           z-index: 9999;
-          filter: drop-shadow(0 0 8px var(--atlas-ray, #d946ef));
+          filter: drop-shadow(0 0 8px var(--sparkle-ray, #d946ef));
         }
-        @keyframes atlas-dust-drift {
+        @keyframes sparkle-dust-drift {
           0% { transform: translate(var(--dx,0), var(--dy,0)) scale(0.5); opacity: 0.85; }
           40% { opacity: 0.9; }
           100% { transform: translate(calc(var(--dx,0) * 1.4), calc(var(--dy,0) * 1.6 - 6px)) scale(0.2); opacity: 0; }
         }
-        .atlas-trail {
+        .sparkle-trail {
           position: fixed;
           pointer-events: none;
           width: 18px;
           height: 18px;
           border-radius: 50%;
-          background: radial-gradient(circle at 40% 40%, #ffffff 0%, #ffffff 15%, rgba(255,255,255,0.65) 28%, var(--atlas-ray, #d946ef) 55%, rgba(0,0,0,0) 75%);
+          background: radial-gradient(circle at 40% 40%, #ffffff 0%, #ffffff 15%, rgba(255,255,255,0.65) 28%, var(--sparkle-ray, #d946ef) 55%, rgba(0,0,0,0) 75%);
           box-shadow:
             0 0 10px rgba(255,255,255,0.7),
-            0 0 16px var(--atlas-ray, #d946ef),
+            0 0 16px var(--sparkle-ray, #d946ef),
             0 0 28px rgba(255,255,255,0.25);
-          animation: atlas-trail-drift 820ms ease-out forwards;
+          animation: sparkle-trail-drift 820ms ease-out forwards;
           opacity: 0.9;
           z-index: 9998;
           transform: translate(-50%, -50%) scale(0.9);
           mix-blend-mode: screen;
         }
-        .atlas-trail::after {
+        .sparkle-trail::after {
           content: "";
           position: absolute;
           inset: 2px;
@@ -4854,12 +4867,12 @@ export default function AUTClock() {
           filter: blur(4px);
           opacity: 0.85;
         }
-        @keyframes atlas-trail-drift {
+        @keyframes sparkle-trail-drift {
           0% { transform: translate(-50%, -50%) scale(0.9) rotate(0deg); opacity: 0.95; }
           35% { opacity: 1; }
           100% { transform: translate(calc(-50% + var(--dx, 6px)), calc(-50% + var(--dy, -10px))) scale(0.3) rotate(25deg); opacity: 0; }
         }
-        @keyframes atlas-sparkle-bloom {
+        @keyframes sparkle-bloom {
           0% { transform: translate(-50%, -50%) scale(0.65); opacity: 0.9; }
           40% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
           100% { transform: translate(-50%, calc(-50% - 8px)) scale(0.9); opacity: 0; }
@@ -4869,13 +4882,12 @@ export default function AUTClock() {
     }
 
     const handler = (ev: MouseEvent) => {
-      if (uiTheme !== "atlas") return;
       if (!activeRay) return;
       // Ignore synthetic or zeroed coordinates (avoid top-left flashes)
       if (ev.clientX === 0 && ev.clientY === 0) return;
       // Use active Ray color from whichever dial is selected
-      const hue = clockDialMode === "gaia" && solZodiacPlacement
-        ? solZodiacPlacement.color
+      const hue = clockDialMode === "gaia"
+        ? gaiaActiveRayColor
         : clockDialMode === "luna"
         ? lunaActiveRay.color
         : activeRay.color;
@@ -4883,7 +4895,7 @@ export default function AUTClock() {
       const spawnDust = (count: number) => {
         for (let i = 0; i < count; i++) {
           const dust = document.createElement("span");
-          dust.className = "atlas-dust";
+          dust.className = "sparkle-dust";
           const angle = Math.random() * Math.PI * 2;
           const radius = 6 + Math.random() * 10;
           const dx = Math.cos(angle) * radius;
@@ -4899,10 +4911,10 @@ export default function AUTClock() {
       };
 
       const spark = document.createElement("span");
-      spark.className = "atlas-sparkle";
+      spark.className = "sparkle";
       spark.style.left = `${ev.clientX}px`;
       spark.style.top = `${ev.clientY}px`;
-      spark.style.setProperty("--atlas-ray", hue);
+      spark.style.setProperty("--sparkle-ray", hue);
       document.body.appendChild(spark);
       spawnDust(5);
       setTimeout(() => spark.remove(), 560);
@@ -4910,15 +4922,14 @@ export default function AUTClock() {
 
     document.addEventListener("click", handler);
     return () => document.removeEventListener("click", handler);
-  }, [uiTheme, activeRay?.color, solZodiacPlacement?.color, clockDialMode, sparkleEnabled]);
+  }, [activeRay?.color, gaiaActiveRayColor, clockDialMode, sparkleEnabled]);
 
-  // Atlas pointer trail (sparkle dust following mouse)
+  // Pointer trail (sparkle dust following mouse)
   useEffect(() => {
     if (typeof document === "undefined") return;
     if (!sparkleEnabled) return;
     const lastSpawn = { t: 0 };
     const onMove = (ev: PointerEvent) => {
-      if (uiTheme !== "atlas") return;
       if (!activeRay) return;
       if (ev.pointerType !== "mouse") return;
       if (ev.clientX === 0 && ev.clientY === 0) return;
@@ -4927,26 +4938,26 @@ export default function AUTClock() {
       lastSpawn.t = nowMs;
 
       // Use active Ray color from whichever dial is selected
-      const hue = clockDialMode === "gaia" && solZodiacPlacement
-        ? solZodiacPlacement.color
+      const hue = clockDialMode === "gaia"
+        ? gaiaActiveRayColor
         : clockDialMode === "luna"
         ? lunaActiveRay.color
         : activeRay.color;
       const trail = document.createElement("span");
-      trail.className = "atlas-trail";
+      trail.className = "sparkle-trail";
       trail.style.left = `${ev.clientX}px`;
       trail.style.top = `${ev.clientY}px`;
       const angle = Math.random() * Math.PI * 2;
       const radius = 6 + Math.random() * 10;
       trail.style.setProperty("--dx", `${Math.cos(angle) * radius}px`);
       trail.style.setProperty("--dy", `${Math.sin(angle) * radius - 4}px`);
-      trail.style.setProperty("--atlas-ray", hue);
+      trail.style.setProperty("--sparkle-ray", hue);
       document.body.appendChild(trail);
       setTimeout(() => trail.remove(), 900);
     };
     document.addEventListener("pointermove", onMove);
     return () => document.removeEventListener("pointermove", onMove);
-  }, [uiTheme, activeRay?.color, solZodiacPlacement?.color, clockDialMode, sparkleEnabled]);
+  }, [activeRay?.color, gaiaActiveRayColor, clockDialMode, sparkleEnabled]);
   const segmentAngle = (2 * Math.PI) / RAY_WINDOWS.length;
   const progressPct = Math.round(rayProgress * 100);
 
@@ -5450,7 +5461,7 @@ export default function AUTClock() {
 
       if (data.success) {
         setPasskeySignedIn(true);
-        setPasskeyStatus(`Welcome, ${data.name || 'Atlas Being'}!`);
+        setPasskeyStatus(`Welcome, ${data.name || 'Heartlight Being'}!`);
         const loadedProfile: CoreSignatureProfile = {
           name: data.name || coreProfile.name || "",
           code: data.ces || cleanCode,
@@ -6013,7 +6024,7 @@ export default function AUTClock() {
             <div className="flex flex-col gap-1">
               <div className="text-sm uppercase tracking-wide text-zinc-400">Interface Settings</div>
               <p className="text-xs text-zinc-400">
-                Choose a theme and toggle the Atlas sparkles without leaving the dashboard.
+                Choose a theme and toggle the Sparkles without leaving the dashboard.
               </p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -6027,11 +6038,11 @@ export default function AUTClock() {
                 >
                   <option value="normal">Normal</option>
                   <option value="retro">Retro Sci-Fi</option>
-                  <option value="atlas">Atlas Island</option>
+                  <option value="heartlightia">Heartlightia</option>
                 </select>
               </div>
               <div className="flex items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-zinc-200">
-                <span>Atlas Sparkles</span>
+                <span>Sparkles</span>
                 <button
                   type="button"
                   className="themed-button rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide"
@@ -6041,7 +6052,7 @@ export default function AUTClock() {
                 </button>
               </div>
             </div>
-            {uiTheme === "atlas" && (
+            {uiTheme === "heartlightia" && (
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/5 px-3 py-2">
                   <span className="text-sm text-zinc-200 flex items-center gap-2">
@@ -6051,15 +6062,15 @@ export default function AUTClock() {
                   <div className="flex-1 flex items-center gap-2">
                     <button
                       type="button"
-                      className={`themed-button px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide ${atlasTone === "umbra" ? "opacity-100" : "opacity-70"}`}
-                      onClick={() => setAtlasTone("umbra")}
+                      className={`themed-button px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide ${heartlightiaTone === "umbra" ? "opacity-100" : "opacity-70"}`}
+                      onClick={() => setHeartlightiaTone("umbra")}
                     >
                       Umbra
                     </button>
                     <button
                       type="button"
-                      className={`themed-button px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide ${atlasTone === "lux" ? "opacity-100" : "opacity-70"}`}
-                      onClick={() => setAtlasTone("lux")}
+                      className={`themed-button px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide ${heartlightiaTone === "lux" ? "opacity-100" : "opacity-70"}`}
+                      onClick={() => setHeartlightiaTone("lux")}
                     >
                       Lux
                     </button>
@@ -6071,8 +6082,8 @@ export default function AUTClock() {
                       <span>Hue A</span>
                       <input
                         type="color"
-                        value={atlasHueA}
-                        onChange={(e) => setAtlasHueA(e.target.value)}
+                        value={heartlightiaHueA}
+                        onChange={(e) => setHeartlightiaHueA(e.target.value)}
                         className="w-16 h-10 rounded-md border border-white/20 bg-transparent"
                       />
                     </div>
@@ -6080,8 +6091,8 @@ export default function AUTClock() {
                       <span>Hue B</span>
                       <input
                         type="color"
-                        value={atlasHueB}
-                        onChange={(e) => setAtlasHueB(e.target.value)}
+                        value={heartlightiaHueB}
+                        onChange={(e) => setHeartlightiaHueB(e.target.value)}
                         className="w-16 h-10 rounded-md border border-white/20 bg-transparent"
                       />
                     </div>
@@ -6089,8 +6100,8 @@ export default function AUTClock() {
                       <span>Panel Border Hue</span>
                       <input
                         type="color"
-                        value={atlasHueBorder}
-                        onChange={(e) => setAtlasHueBorder(e.target.value)}
+                        value={heartlightiaHueBorder}
+                        onChange={(e) => setHeartlightiaHueBorder(e.target.value)}
                         className="w-16 h-10 rounded-md border border-white/20 bg-transparent"
                       />
                     </div>
@@ -6098,8 +6109,8 @@ export default function AUTClock() {
                       <span>Panel Hue</span>
                       <input
                         type="color"
-                        value={atlasHuePanel}
-                        onChange={(e) => setAtlasHuePanel(e.target.value)}
+                        value={heartlightiaHuePanel}
+                        onChange={(e) => setHeartlightiaHuePanel(e.target.value)}
                         className="w-16 h-10 rounded-md border border-white/20 bg-transparent"
                       />
                     </div>
@@ -6107,8 +6118,8 @@ export default function AUTClock() {
                       <span>Background Hue</span>
                       <input
                         type="color"
-                        value={atlasHueBg}
-                        onChange={(e) => setAtlasHueBg(e.target.value)}
+                        value={heartlightiaHueBg}
+                        onChange={(e) => setHeartlightiaHueBg(e.target.value)}
                         className="w-16 h-10 rounded-md border border-white/20 bg-transparent"
                       />
                     </div>
@@ -6116,8 +6127,8 @@ export default function AUTClock() {
                       <span>Text Hue</span>
                       <input
                         type="color"
-                        value={atlasHueText}
-                        onChange={(e) => setAtlasHueText(e.target.value)}
+                        value={heartlightiaHueText}
+                        onChange={(e) => setHeartlightiaHueText(e.target.value)}
                         className="w-16 h-10 rounded-md border border-white/20 bg-transparent"
                       />
                     </div>
@@ -6129,8 +6140,8 @@ export default function AUTClock() {
                     </label>
                     <input
                       type="text"
-                      value={atlasThemeName}
-                      onChange={(e) => setAtlasThemeName(e.target.value)}
+                      value={heartlightiaThemeName}
+                      onChange={(e) => setHeartlightiaThemeName(e.target.value)}
                       placeholder="e.g. Aurora Lagoon"
                       className="themed-input w-full rounded-lg px-3 py-2 text-sm shadow-sm"
                     />
@@ -6138,25 +6149,25 @@ export default function AUTClock() {
                       type="button"
                       className="themed-button sm:ml-auto rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide whitespace-nowrap"
                       onClick={() => {
-                        const trimmed = atlasThemeName.trim();
+                        const trimmed = heartlightiaThemeName.trim();
                         const name =
                           trimmed ||
-                          `Atlas ${atlasTone === "lux" ? "Lux" : "Umbra"} ${new Date().toLocaleTimeString()}`;
-                        setSavedAtlasThemes((list) => [
+                          `Heartlightia ${heartlightiaTone === "lux" ? "Lux" : "Umbra"} ${new Date().toLocaleTimeString()}`;
+                        setSavedHeartlightiaThemes((list) => [
                           ...list,
                           {
                             id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}`,
                             name,
-                            tone: atlasTone,
-                            hueA: atlasHueA,
-                            hueB: atlasHueB,
-                            hueBorder: atlasHueBorder,
-                            huePanel: atlasHuePanel,
-                            hueBg: atlasHueBg,
-                            hueText: atlasHueText,
+                            tone: heartlightiaTone,
+                            hueA: heartlightiaHueA,
+                            hueB: heartlightiaHueB,
+                            hueBorder: heartlightiaHueBorder,
+                            huePanel: heartlightiaHuePanel,
+                            hueBg: heartlightiaHueBg,
+                            hueText: heartlightiaHueText,
                           },
                         ]);
-                        setAtlasThemeName("");
+                        setHeartlightiaThemeName("");
                       }}
                     >
                       Save
@@ -6165,26 +6176,26 @@ export default function AUTClock() {
                 </div>
               </div>
             )}
-            {uiTheme === "atlas" && savedAtlasThemes.length > 0 && (
+            {uiTheme === "heartlightia" && savedHeartlightiaThemes.length > 0 && (
               <div className="space-y-2">
-                <div className="text-xs uppercase tracking-wide text-zinc-400">Saved Atlas Themes</div>
+                <div className="text-xs uppercase tracking-wide text-zinc-400">Saved Heartlightia Themes</div>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {savedAtlasThemes.map((t) => (
+                  {savedHeartlightiaThemes.map((t) => (
                     <button
                       key={t.id}
                       type="button"
                       className="themed-subcard text-left px-3 py-2 text-sm text-zinc-100 flex items-center justify-between"
                       style={{ background: `linear-gradient(135deg, ${t.hueA}20, ${t.hueB}30)` }}
                       onClick={() => {
-                        setAtlasTone(t.tone);
-                        setAtlasHueA(t.hueA);
-                        setAtlasHueB(t.hueB);
-                        setAtlasHueBorder(t.hueBorder ?? t.hueA);
-                        setAtlasHuePanel(t.huePanel ?? "#0f172a");
-                        setAtlasHueBg(t.hueBg ?? "#0b1220");
-                        setAtlasHueText(t.hueText ?? "#fffbef");
-                        setUiTheme("atlas");
-                        setAtlasThemeName(t.name);
+                        setHeartlightiaTone(t.tone);
+                        setHeartlightiaHueA(t.hueA);
+                        setHeartlightiaHueB(t.hueB);
+                        setHeartlightiaHueBorder(t.hueBorder ?? t.hueA);
+                        setHeartlightiaHuePanel(t.huePanel ?? "#0f172a");
+                        setHeartlightiaHueBg(t.hueBg ?? "#0b1220");
+                        setHeartlightiaHueText(t.hueText ?? "#fffbef");
+                        setUiTheme("heartlightia");
+                        setHeartlightiaThemeName(t.name);
                       }}
                     >
                       <span className="font-semibold">{t.name}</span>
@@ -6230,7 +6241,7 @@ export default function AUTClock() {
                   {" — Original creation by Zaria Morphoenix"}
                 </div>
                 <div>
-                  <span className="font-semibold text-zinc-100">Atlas Island Logo</span>
+                  <span className="font-semibold text-zinc-100">Heartlightia Logo</span>
                   {" — Original creation by Zaria Morphoenix"}
                 </div>
                 <div>
@@ -6377,11 +6388,11 @@ export default function AUTClock() {
                 </div>
                 <div>
                   <span className="font-semibold text-zinc-100">Saved custom themes</span>{" "}
-                  {" — theme hues and names you create (stored as aut-atlas-saved-themes)"}
+                  {" — theme hues and names you create (stored as aut-heartlightia-saved-themes)"}
                 </div>
                 <div>
                   <span className="font-semibold text-zinc-100">Active custom theme</span>{" "}
-                  {" — which saved theme is currently applied (stored as aut-atlas-active-theme)"}
+                  {" — which saved theme is currently applied (stored as aut-heartlightia-active-theme)"}
                 </div>
                 <div>
                   <span className="font-semibold text-zinc-100">Device identifier</span>{" "}

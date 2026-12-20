@@ -1,4 +1,4 @@
-export type UITheme = "normal" | "retro" | "atlas";
+export type UITheme = "normal" | "retro" | "heartlightia";
 
 export type ThemeTokens = {
   name: string;
@@ -21,7 +21,7 @@ export type ThemeTokens = {
   fontFamily: string;
   backdropClass?: string;
   panelClass?: string;
-  // Optional tone variants (Lux/Umbra) for Atlas
+  // Optional tone variants (Lux/Umbra) for Heartlightia
   lux?: Partial<ThemeTokens>;
   umbra?: Partial<ThemeTokens>;
 };
@@ -70,8 +70,8 @@ export const THEME_PRESETS: Record<UITheme, ThemeTokens> = {
     backdropClass: "retro-theme",
     panelClass: "retro-panel",
   },
-  atlas: {
-    name: "Atlas Island",
+  heartlightia: {
+    name: "Heartlightia",
     description: "Gilded temple-tech: deeper midnight teal with violet-gold glow.",
     background:
       "radial-gradient(ellipse at 24% 18%, rgba(255, 211, 128, 0.16), transparent 38%), radial-gradient(ellipse at 70% 12%, rgba(124, 154, 255, 0.18), transparent 42%), radial-gradient(ellipse at 50% 68%, rgba(35, 122, 193, 0.28), transparent 58%), #070d19",
@@ -94,8 +94,8 @@ export const THEME_PRESETS: Record<UITheme, ThemeTokens> = {
     inputBg: "rgba(10, 18, 32, 0.92)",
     inputBorder: "rgba(246, 196, 83, 0.42)",
     fontFamily: "'Alice', ui-sans-serif",
-    backdropClass: "atlas-bg atlas-hex",
-    panelClass: "atlas-panel",
+    backdropClass: "heartlightia-bg heartlightia-hex",
+    panelClass: "heartlightia-panel",
     lux: {
       background:
         "radial-gradient(ellipse at 20% 16%, rgba(255, 233, 181, 0.26), transparent 42%), radial-gradient(ellipse at 72% 12%, rgba(180, 210, 255, 0.22), transparent 48%), #101c2b",
