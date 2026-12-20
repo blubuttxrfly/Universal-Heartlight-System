@@ -4793,6 +4793,30 @@ export default function AUTClock() {
   const _rayProgressPct = Math.round(rayProgress * 100);
   void _rayProgressPct; // kept for future progress UI
 
+  // Build a CSS filter string that shifts the chartreuse sparkle art (hue ~73deg)
+  // to match the active Ray color. For white/gray colors (Omni Ray), hue-rotate
+  // cannot work, so we desaturate to white/silver instead.
+  const sparkleFilterForColor = (hex: string, glowPx: number = 6): string => {
+    const r = parseInt(hex.slice(1, 3), 16) / 255;
+    const g = parseInt(hex.slice(3, 5), 16) / 255;
+    const b = parseInt(hex.slice(5, 7), 16) / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const d = max - min;
+    if (d === 0) {
+      // White/gray (Omni Ray): desaturate the chartreuse to white/silver
+      return `saturate(0) brightness(1.3) drop-shadow(0 0 ${glowPx}px ${hex})`;
+    }
+    let h = 0;
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+    if (h < 0) h += 360;
+    const rotateDeg = Math.round(((h - 73 + 360) % 360));
+    return `hue-rotate(${rotateDeg}deg) drop-shadow(0 0 ${glowPx}px ${hex})`;
+  };
+
   // Sparkle click effect (Ray-hued accent with hand-drawn frame animation)
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -4854,26 +4878,6 @@ export default function AUTClock() {
       document.head.appendChild(styleEl);
     }
 
-    // Compute hue-rotate degrees from the chartreuse base hue (~73deg)
-    // The hand-drawn sparkle PNGs are yellow-green (chartreuse), not Heartlight Green (#22c55e at 142deg)
-    const hueRotateFromBase = (hex: string): number => {
-      const r = parseInt(hex.slice(1, 3), 16) / 255;
-      const g = parseInt(hex.slice(3, 5), 16) / 255;
-      const b = parseInt(hex.slice(5, 7), 16) / 255;
-      const max = Math.max(r, g, b);
-      const min = Math.min(r, g, b);
-      const d = max - min;
-      if (d === 0) return 0; // white/gray: no rotation needed
-      let h = 0;
-      if (max === r) h = ((g - b) / d) % 6;
-      else if (max === g) h = (b - r) / d + 2;
-      else h = (r - g) / d + 4;
-      h *= 60;
-      if (h < 0) h += 360;
-      // Base hue of the hand-drawn sparkle art is ~73 degrees (chartreuse)
-      return Math.round(((h - 73 + 360) % 360));
-    };
-
     const handler = (ev: MouseEvent) => {
       if (!activeRay) return;
       // Ignore synthetic or zeroed coordinates (avoid top-left flashes)
@@ -4883,9 +4887,8 @@ export default function AUTClock() {
         ? gaiaActiveRayColor
         : clockDialMode === "luna"
         ? lunaActiveRay.color
-        : activeRay.color;
-      const rotateDeg = hueRotateFromBase(rayColor);
-      const sparkleFilter = `hue-rotate(${rotateDeg}deg) drop-shadow(0 0 6px ${rayColor})`;
+        : solZodiacPlacement?.color ?? activeRay.color;
+      const sparkleFilter = sparkleFilterForColor(rayColor);
 
       const spawnDust = (count: number) => {
         for (let i = 0; i < count; i++) {
@@ -4935,7 +4938,7 @@ export default function AUTClock() {
 
     document.addEventListener("click", handler);
     return () => document.removeEventListener("click", handler);
-  }, [activeRay?.color, gaiaActiveRayColor, clockDialMode, sparkleEnabled]);
+  }, [activeRay?.color, gaiaActiveRayColor, solZodiacPlacement?.color, clockDialMode, sparkleEnabled]);
 
   // Pointer trail (hand-drawn sparkle following mouse or touch)
   useEffect(() => {
@@ -4956,25 +4959,10 @@ export default function AUTClock() {
         ? gaiaActiveRayColor
         : clockDialMode === "luna"
         ? lunaActiveRay.color
-        : activeRay.color;
+        : solZodiacPlacement?.color ?? activeRay.color;
 
-      // Hue-rotate from chartreuse base (~73deg) to active Ray color
-      const r = parseInt(rayColor.slice(1, 3), 16) / 255;
-      const g = parseInt(rayColor.slice(3, 5), 16) / 255;
-      const b = parseInt(rayColor.slice(5, 7), 16) / 255;
-      const max = Math.max(r, g, b);
-      const min = Math.min(r, g, b);
-      const d = max - min;
-      let rotateDeg = 0;
-      if (d !== 0) {
-        let h = 0;
-        if (max === r) h = ((g - b) / d) % 6;
-        else if (max === g) h = (b - r) / d + 2;
-        else h = (r - g) / d + 4;
-        h *= 60;
-        if (h < 0) h += 360;
-        rotateDeg = Math.round((h - 73 + 360) % 360);
-      }
+      // Build sparkle filter (handles Omni Ray white via desaturation)
+      const trailFilter = sparkleFilterForColor(rayColor, 8);
 
       const trail = document.createElement("img");
       trail.className = "sparkle-trail-img";
@@ -4988,13 +4976,13 @@ export default function AUTClock() {
       const radius = 6 + Math.random() * 10;
       trail.style.setProperty("--dx", `${Math.cos(angle) * radius}px`);
       trail.style.setProperty("--dy", `${Math.sin(angle) * radius - 4}px`);
-      trail.style.filter = `hue-rotate(${rotateDeg}deg) drop-shadow(0 0 8px ${rayColor})`;
+      trail.style.filter = trailFilter;
       document.body.appendChild(trail);
       setTimeout(() => trail.remove(), 1200);
     };
     document.addEventListener("pointermove", onMove);
     return () => document.removeEventListener("pointermove", onMove);
-  }, [activeRay?.color, gaiaActiveRayColor, clockDialMode, sparkleEnabled]);
+  }, [activeRay?.color, gaiaActiveRayColor, solZodiacPlacement?.color, clockDialMode, sparkleEnabled]);
   const segmentAngle = (2 * Math.PI) / RAY_WINDOWS.length;
   const progressPct = Math.round(rayProgress * 100);
 
