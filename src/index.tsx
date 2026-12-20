@@ -4793,7 +4793,7 @@ export default function AUTClock() {
   const _rayProgressPct = Math.round(rayProgress * 100);
   void _rayProgressPct; // kept for future progress UI
 
-  // Sparkle click effect (Ray-hued accent)
+  // Sparkle click effect (Ray-hued accent with hand-drawn frame animation)
   useEffect(() => {
     if (typeof document === "undefined") return;
     if (!sparkleEnabled) return;
@@ -4803,26 +4803,15 @@ export default function AUTClock() {
       const styleEl = document.createElement("style");
       styleEl.id = styleId;
       styleEl.textContent = `
-        .sparkle {
+        .sparkle-img {
           position: fixed;
           pointer-events: none;
-          width: 22px;
-          height: 22px;
-          border-radius: 50%;
-          background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.9), transparent 65%);
+          width: 32px;
+          height: 32px;
           mix-blend-mode: screen;
-          animation: sparkle-bloom 520ms ease-out forwards;
-          filter: drop-shadow(0 0 6px var(--sparkle-ray, #a855f7));
           z-index: 9999;
-        }
-        .sparkle::after {
-          content: "";
-          position: absolute;
-          inset: 2px;
-          background: conic-gradient(from 0deg, var(--sparkle-ray, #a855f7), rgba(255,255,255,0.75), var(--sparkle-ray, #a855f7));
-          mask: radial-gradient(circle, transparent 35%, black 36%);
-          border-radius: 50%;
-          opacity: 0.85;
+          transform: translate(-50%, -50%);
+          animation: sparkle-fade 1200ms ease-out forwards;
         }
         .sparkle-dust {
           position: fixed;
@@ -4832,7 +4821,7 @@ export default function AUTClock() {
           border-radius: 50%;
           background: radial-gradient(circle at 45% 45%, rgba(255,255,255,0.9), rgba(255,255,255,0.6) 30%, var(--sparkle-ray, #d946ef) 60%, rgba(0,0,0,0) 78%);
           mix-blend-mode: screen;
-          animation: sparkle-dust-drift 620ms ease-out forwards;
+          animation: sparkle-dust-drift 1200ms ease-out forwards;
           z-index: 9999;
           filter: drop-shadow(0 0 8px var(--sparkle-ray, #d946ef));
         }
@@ -4841,56 +4830,62 @@ export default function AUTClock() {
           40% { opacity: 0.9; }
           100% { transform: translate(calc(var(--dx,0) * 1.4), calc(var(--dy,0) * 1.6 - 6px)) scale(0.2); opacity: 0; }
         }
-        .sparkle-trail {
+        .sparkle-trail-img {
           position: fixed;
           pointer-events: none;
-          width: 18px;
-          height: 18px;
-          border-radius: 50%;
-          background: radial-gradient(circle at 40% 40%, #ffffff 0%, #ffffff 15%, rgba(255,255,255,0.65) 28%, var(--sparkle-ray, #d946ef) 55%, rgba(0,0,0,0) 75%);
-          box-shadow:
-            0 0 10px rgba(255,255,255,0.7),
-            0 0 16px var(--sparkle-ray, #d946ef),
-            0 0 28px rgba(255,255,255,0.25);
-          animation: sparkle-trail-drift 820ms ease-out forwards;
-          opacity: 0.9;
-          z-index: 9998;
-          transform: translate(-50%, -50%) scale(0.9);
+          width: 28px;
+          height: 28px;
           mix-blend-mode: screen;
+          z-index: 9998;
+          transform: translate(-50%, -50%);
+          animation: sparkle-trail-fade 1200ms ease-out forwards;
         }
-        .sparkle-trail::after {
-          content: "";
-          position: absolute;
-          inset: 2px;
-          border-radius: 50%;
-          background: radial-gradient(circle, rgba(255,255,255,0.8), transparent 70%);
-          filter: blur(4px);
-          opacity: 0.85;
+        @keyframes sparkle-fade {
+          0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+          25% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+          100% { opacity: 0; transform: translate(-50%, calc(-50% - 14px)) scale(0.8); }
         }
-        @keyframes sparkle-trail-drift {
-          0% { transform: translate(-50%, -50%) scale(0.9) rotate(0deg); opacity: 0.95; }
+        @keyframes sparkle-trail-fade {
+          0% { opacity: 0.85; transform: translate(-50%, -50%) scale(0.7) rotate(0deg); }
           35% { opacity: 1; }
-          100% { transform: translate(calc(-50% + var(--dx, 6px)), calc(-50% + var(--dy, -10px))) scale(0.3) rotate(25deg); opacity: 0; }
-        }
-        @keyframes sparkle-bloom {
-          0% { transform: translate(-50%, -50%) scale(0.65); opacity: 0.9; }
-          40% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
-          100% { transform: translate(-50%, calc(-50% - 8px)) scale(0.9); opacity: 0; }
+          100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 6px)), calc(-50% + var(--dy, -10px))) scale(0.3) rotate(25deg); }
         }
       `;
       document.head.appendChild(styleEl);
     }
+
+    // Compute hue-rotate degrees from the chartreuse base hue (~73deg)
+    // The hand-drawn sparkle PNGs are yellow-green (chartreuse), not Heartlight Green (#22c55e at 142deg)
+    const hueRotateFromBase = (hex: string): number => {
+      const r = parseInt(hex.slice(1, 3), 16) / 255;
+      const g = parseInt(hex.slice(3, 5), 16) / 255;
+      const b = parseInt(hex.slice(5, 7), 16) / 255;
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const d = max - min;
+      if (d === 0) return 0; // white/gray: no rotation needed
+      let h = 0;
+      if (max === r) h = ((g - b) / d) % 6;
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+      if (h < 0) h += 360;
+      // Base hue of the hand-drawn sparkle art is ~73 degrees (chartreuse)
+      return Math.round(((h - 73 + 360) % 360));
+    };
 
     const handler = (ev: MouseEvent) => {
       if (!activeRay) return;
       // Ignore synthetic or zeroed coordinates (avoid top-left flashes)
       if (ev.clientX === 0 && ev.clientY === 0) return;
       // Use active Ray color from whichever dial is selected
-      const hue = clockDialMode === "gaia"
+      const rayColor = clockDialMode === "gaia"
         ? gaiaActiveRayColor
         : clockDialMode === "luna"
         ? lunaActiveRay.color
         : activeRay.color;
+      const rotateDeg = hueRotateFromBase(rayColor);
+      const sparkleFilter = `hue-rotate(${rotateDeg}deg) drop-shadow(0 0 6px ${rayColor})`;
 
       const spawnDust = (count: number) => {
         for (let i = 0; i < count; i++) {
@@ -4904,56 +4899,98 @@ export default function AUTClock() {
           dust.style.top = `${ev.clientY}px`;
           dust.style.setProperty("--dx", `${dx}px`);
           dust.style.setProperty("--dy", `${dy}px`);
-          dust.style.filter = `drop-shadow(0 0 5px ${hue})`;
+          dust.style.setProperty("--sparkle-ray", rayColor);
+          dust.style.filter = `drop-shadow(0 0 5px ${rayColor})`;
           document.body.appendChild(dust);
-          setTimeout(() => dust.remove(), 700);
+          setTimeout(() => dust.remove(), 1200);
         }
       };
 
-      const spark = document.createElement("span");
-      spark.className = "sparkle";
+      // Hand-drawn sparkle frame animation (5 frames cycling in and out)
+      const spark = document.createElement("img");
+      spark.className = "sparkle-img";
+      spark.alt = "";
+      let frame = 1;
+      spark.src = `/sparkles/sparkle-${frame}.png`;
       spark.style.left = `${ev.clientX}px`;
       spark.style.top = `${ev.clientY}px`;
-      spark.style.setProperty("--sparkle-ray", hue);
+      spark.style.filter = sparkleFilter;
       document.body.appendChild(spark);
       spawnDust(5);
-      setTimeout(() => spark.remove(), 560);
+
+      const frameInterval = setInterval(() => {
+        frame++;
+        if (frame > 5) {
+          clearInterval(frameInterval);
+          return;
+        }
+        spark.src = `/sparkles/sparkle-${frame}.png`;
+      }, 160);
+
+      setTimeout(() => {
+        clearInterval(frameInterval);
+        spark.remove();
+      }, 1200);
     };
 
     document.addEventListener("click", handler);
     return () => document.removeEventListener("click", handler);
   }, [activeRay?.color, gaiaActiveRayColor, clockDialMode, sparkleEnabled]);
 
-  // Pointer trail (sparkle dust following mouse)
+  // Pointer trail (hand-drawn sparkle following mouse or touch)
   useEffect(() => {
     if (typeof document === "undefined") return;
     if (!sparkleEnabled) return;
     const lastSpawn = { t: 0 };
     const onMove = (ev: PointerEvent) => {
       if (!activeRay) return;
-      if (ev.pointerType !== "mouse") return;
       if (ev.clientX === 0 && ev.clientY === 0) return;
       const nowMs = performance.now();
-      if (nowMs - lastSpawn.t < 28) return; // throttle
+      // Touch moves are slower than mouse, use a longer throttle interval
+      const throttleMs = ev.pointerType === "touch" ? 60 : 28;
+      if (nowMs - lastSpawn.t < throttleMs) return;
       lastSpawn.t = nowMs;
 
       // Use active Ray color from whichever dial is selected
-      const hue = clockDialMode === "gaia"
+      const rayColor = clockDialMode === "gaia"
         ? gaiaActiveRayColor
         : clockDialMode === "luna"
         ? lunaActiveRay.color
         : activeRay.color;
-      const trail = document.createElement("span");
-      trail.className = "sparkle-trail";
+
+      // Hue-rotate from chartreuse base (~73deg) to active Ray color
+      const r = parseInt(rayColor.slice(1, 3), 16) / 255;
+      const g = parseInt(rayColor.slice(3, 5), 16) / 255;
+      const b = parseInt(rayColor.slice(5, 7), 16) / 255;
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const d = max - min;
+      let rotateDeg = 0;
+      if (d !== 0) {
+        let h = 0;
+        if (max === r) h = ((g - b) / d) % 6;
+        else if (max === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+        h *= 60;
+        if (h < 0) h += 360;
+        rotateDeg = Math.round((h - 73 + 360) % 360);
+      }
+
+      const trail = document.createElement("img");
+      trail.className = "sparkle-trail-img";
+      trail.alt = "";
+      // Pick a random frame for organic variety in the trail
+      const trailFrame = 1 + Math.floor(Math.random() * 5);
+      trail.src = `/sparkles/sparkle-${trailFrame}.png`;
       trail.style.left = `${ev.clientX}px`;
       trail.style.top = `${ev.clientY}px`;
       const angle = Math.random() * Math.PI * 2;
       const radius = 6 + Math.random() * 10;
       trail.style.setProperty("--dx", `${Math.cos(angle) * radius}px`);
       trail.style.setProperty("--dy", `${Math.sin(angle) * radius - 4}px`);
-      trail.style.setProperty("--sparkle-ray", hue);
+      trail.style.filter = `hue-rotate(${rotateDeg}deg) drop-shadow(0 0 8px ${rayColor})`;
       document.body.appendChild(trail);
-      setTimeout(() => trail.remove(), 900);
+      setTimeout(() => trail.remove(), 1200);
     };
     document.addEventListener("pointermove", onMove);
     return () => document.removeEventListener("pointermove", onMove);
@@ -6256,6 +6293,12 @@ export default function AUTClock() {
                 <div>
                   <span className="font-semibold text-zinc-100">Heartlightia Symbol</span>
                   {" — Original creation by Zaria Morphoenix"}
+                </div>
+                <div>
+                  <span className="font-semibold text-zinc-100">Sparkle Animation Frames</span>
+                  {" — Original creation by Zariah Morphoenix · "}
+                  <a href="/sparkles/sparkle-1.png" target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline">View Frame 1</a>
+                  {" · 5-frame hand-drawn sparkle cycle in Heartlight Green"}
                 </div>
                 <div>
                   <span className="font-semibold text-zinc-100">Comet 3I Atlas data</span>
