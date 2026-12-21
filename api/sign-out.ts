@@ -29,8 +29,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       `Expires=Thu, 01 Jan 1970 00:00:00 GMT`,
     ].join("; ");
 
-    // Also clear shared Heartlightia cookie
-    const clearSharedCookie = `atl_session_v2=; Domain=.heartlightia.com; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+    // Clear shared Heartlightia cookie — must match SameSite=None used when setting it
+    const clearSharedCookie = `atl_session_v2=; Domain=.heartlightia.com; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+
+    // Also invalidate the session on the auth service so it cannot be restored
+    // This is a best-effort call — if it fails, the cookie is still cleared
+    const sharedSessionMatch = cookies.match(/(?:^|;\s*)atl_session_v2=([^;]+)/);
+    const sharedToken = sharedSessionMatch ? decodeURIComponent(sharedSessionMatch[1]) : null;
+    if (sharedToken) {
+      try {
+        await fetch(`${SHARED_AUTH_ORIGIN}/api/session`, {
+          method: "DELETE",
+          headers: { Cookie: `atl_session_v2=${sharedToken}` },
+        });
+      } catch {
+        // Best-effort — cookie is cleared client-side regardless
+      }
+    }
 
     res.setHeader("Set-Cookie", [clearLocalCookie, clearSharedCookie]);
     res.status(200).json({ signedOut: true });

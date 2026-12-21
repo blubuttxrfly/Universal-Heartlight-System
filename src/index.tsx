@@ -2197,11 +2197,19 @@ function useAliceAndPWA() {
     // (Removed in-app Blob manifest: blob: URLs break iOS homescreen icon caching.)
 
     // Minimal service worker via Blob (pass-through + immediate claim)
+    // IMPORTANT: Only intercept same-origin requests. Cross-origin requests
+    // (like auth.heartlightia.com magic-link verification) must pass through
+    // untouched to avoid consuming tokens via prefetch/proxy.
     if ("serviceWorker" in navigator) {
       const swCode =
         "self.addEventListener('install', e => { self.skipWaiting(); });\n" +
         "self.addEventListener('activate', e => { self.clients.claim(); });\n" +
-        "self.addEventListener('fetch', e => { /* passthrough */ });";
+        "self.addEventListener('fetch', e => {\n" +
+        "  // Only handle same-origin requests; let everything else go to network\n" +
+        "  const url = new URL(e.request.url);\n" +
+        "  if (url.origin !== self.location.origin) { return; }\n" +
+        "  e.respondWith(fetch(e.request));\n" +
+        "});";
       const swBlob = new Blob([swCode], { type: "text/javascript" });
       const swUrl = URL.createObjectURL(swBlob);
       navigator.serviceWorker.register(swUrl).catch(() => {});
