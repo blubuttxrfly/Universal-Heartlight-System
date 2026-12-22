@@ -182,7 +182,7 @@ export default function GaiaRayDial({ lat, lon, sunriseDate, sunsetDate, now, or
 
   const activeSegment = dialSegments[gaiaRayIndex];
   const pointerAngle = activeSegment
-    ? activeSegment.startAngle + rayProgress * SEGMENT_ANGLE
+    ? activeSegment.startAngle + (1 - rayProgress) * SEGMENT_ANGLE
     : Math.PI;
 
   const conicWedges = useMemo(() => {

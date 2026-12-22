@@ -194,7 +194,7 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
     return { startAngle, midAngle: startAngle + SEGMENT_ANGLE / 2 };
   }, [gaiaRayIndex]);
 
-  const pointerAngle = activeSegment.startAngle + rayProgress * SEGMENT_ANGLE;
+  const pointerAngle = activeSegment.startAngle + (1 - rayProgress) * SEGMENT_ANGLE;
 
   /* Zenith rotation: in zenith mode, rotate so the pointer
      (zenith position) aligns to the top. */
