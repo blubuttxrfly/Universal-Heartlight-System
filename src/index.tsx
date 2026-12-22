@@ -40,8 +40,7 @@ import {
   COLIGNY_MONTHS,
   type Hemisphere,
 } from "./lib/lunaSolSeason";
-import { getColignyReading, CIALLOS_SILVER, CIALLOS_GOLD } from "./lib/colignyCalendar";
-import { isCiallosYear } from "./lib/lunaSolSeason";
+import { getColignyReading, CIALLOS_SILVER, CIALLOS_GOLD, isCiallosForDate } from "./lib/colignyCalendar";
 
 /**
  * Universal Heartlight System — Live Clock
@@ -5264,7 +5263,7 @@ export default function AUTClock() {
      In Ciallos years, a 13th Silver Gold sector for Ciallos is inserted
      between Cutios (index 5) and Giamonios (index 6), and the ring
      expands to 13 sectors. */
-  const ciallosYearActive = isCiallosYear(dialDate.getUTCFullYear());
+  const ciallosYearActive = isCiallosForDate(dialDate);
   const ringMonths: typeof COLIGNY_MONTHS = ciallosYearActive
     ? [
         ...COLIGNY_MONTHS.slice(0, 6),
@@ -8585,7 +8584,7 @@ export default function AUTClock() {
               </span>
               <span className="text-[10px] text-zinc-400">
                 {lunaSolDate.monthName}
-                {lunaSolDate.isCiallos && lunaSolDate.isThresholdDay && " · Threshold Day ✨"}
+                {lunaSolDate.isCiallos && lunaSolDate.isThresholdDay && " · Threshold Day"}
               </span>
             </div>
           </div>
@@ -8828,7 +8827,7 @@ export default function AUTClock() {
                 </span>
                 <span className="text-[11px] text-zinc-400">
                   {lunaSolDate.monthName}
-                  {lunaSolDate.isCiallos && lunaSolDate.isThresholdDay && " · Threshold Day ✨"}
+                  {lunaSolDate.isCiallos && lunaSolDate.isThresholdDay && " · Threshold Day"}
                 </span>
               </div>
             </div>

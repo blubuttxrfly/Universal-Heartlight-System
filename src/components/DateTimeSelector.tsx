@@ -129,7 +129,7 @@ export function DateTimeSelector({ pendingDate, onPendingChange, onSet, onCurren
           </span>
           <span className="text-[10px] text-zinc-400">
             {lunaSolDateMonthName}
-            {lunaSolDateIsCiallos && lunaSolDateIsThresholdDay && " · Threshold Day ✨"}
+            {lunaSolDateIsCiallos && lunaSolDateIsThresholdDay && " · Threshold Day"}
           </span>
         </div>
       ) : null}

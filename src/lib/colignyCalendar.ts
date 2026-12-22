@@ -316,6 +316,59 @@ export function isCiallosYear(year: number): boolean {
 }
 
 /**
+ * Determine the Luna Sol Year for a given date, accounting for the
+ * Luna Sol New Year boundary (Samonios, the first new moon after the
+ * spring equinox). A date before Samonios belongs to the previous
+ * Luna Sol Year. This replaces raw Gregorian year arithmetic for
+ * Ciallos detection, so Ciallos years begin at Samonios, not January 1.
+ *
+ * Uses the wheel: counts new moons from the epoch anchor, subtracts
+ * completed Ciallos insertions, and divides by 12 to get the Luna Sol
+ * Year number (0-based from epoch).
+ */
+export function getLunaSolYearFromDate(date: Date): number {
+  const nm = findPreviousNewMoon(date);
+  if (!nm) return date.getUTCFullYear() - LS_EPOCH_YEAR_CE;
+  const newMoonsSinceEpoch = countNewMoonsBetween(getAnchorDate(), nm.date);
+
+  // Count completed Ciallos insertions in closed form.
+  // Each Luna Sol Year has 12 lunations, plus 1 Ciallos every 3rd year.
+  // So after N complete Luna Sol Years, the total lunations consumed =
+  // N * 12 + floor(N / 3). We solve for N given newMoonsSinceEpoch.
+  // N * 12 + floor(N/3) <= newMoonsSinceEpoch
+  // Approximation: N ≈ newMoonsSinceEpoch / (12 + 1/3) = newMoonsSinceEpoch * 3 / 37
+  // Then refine by checking the exact boundary.
+  const approxLsYear = Math.floor((newMoonsSinceEpoch * 3) / 37);
+
+  // Verify and refine: compute lunations consumed after approxLsYear complete years
+  function lunationsAfterYears(years: number): number {
+    return years * 12 + Math.floor(years / 3);
+  }
+
+  let lsYear = approxLsYear;
+  // Walk forward if needed
+  while (lunationsAfterYears(lsYear + 1) <= newMoonsSinceEpoch) {
+    lsYear++;
+  }
+  // Walk back if we overshot
+  while (lsYear > 0 && lunationsAfterYears(lsYear) > newMoonsSinceEpoch) {
+    lsYear--;
+  }
+
+  return lsYear;
+}
+
+/**
+ * Date-aware Ciallos year check. Uses the wheel to determine whether
+ * the Luna Sol Year containing this date is a Ciallos year.
+ * Ciallos years begin at Samonios (Luna Sol New Year), not January 1.
+ */
+export function isCiallosForDate(date: Date): boolean {
+  const lsYear = getLunaSolYearFromDate(date);
+  return lsYear > 0 && (lsYear % 3) === 0;
+}
+
+/**
  * Get position in the 3-year cycle (1, 2, or 3).
  */
 export function getCyclePosition(year: number): number {
@@ -377,8 +430,8 @@ export function getCiallosInfo(year: number) {
  * @returns true if this lunation is the Ciallos intercalary month
  */
 export function isCiallosLunation(lunationStartDate: Date): boolean {
-  const lunationYear = lunationStartDate.getUTCFullYear();
-  if (!isCiallosYear(lunationYear)) return false;
+  // Use date-aware check: Ciallos years begin at Samonios, not January 1
+  if (!isCiallosForDate(lunationStartDate)) return false;
 
   // Wheel-anchored detection: count new moons from the epoch anchor
   // (March 26, 5 CE) and subtract completed Ciallos insertions from
@@ -388,13 +441,8 @@ export function isCiallosLunation(lunationStartDate: Date): boolean {
   // keeping it between Cutios (index 5) and Giamonios (index 6).
   const newMoonsSinceEpoch = countNewMoonsBetween(getAnchorDate(), lunationStartDate);
 
-  let previousCiallos = 0;
-  for (let y = LS_EPOCH_YEAR_CE; y < lunationYear; y++) {
-    const lsYear = y - LS_EPOCH_YEAR_CE;
-    if (lsYear > 0 && lsYear % 3 === 0) {
-      previousCiallos++;
-    }
-  }
+  // Count Ciallos insertions completed before this lunation
+  const previousCiallos = countCiallosBeforeLunation(lunationStartDate);
 
   const adjustedCount = newMoonsSinceEpoch - previousCiallos;
   const monthIndex = ((adjustedCount % 12) + 12) % 12;
@@ -417,21 +465,20 @@ export function isCiallosLunation(lunationStartDate: Date): boolean {
  * @returns number of completed Ciallos insertions before this lunation
  */
 export function countCiallosBeforeLunation(lunationStartDate: Date): number {
-  const lunationYear = lunationStartDate.getUTCFullYear();
   let count = 0;
 
-  // Count all Ciallos years before this lunation's year
-  for (let y = LS_EPOCH_YEAR_CE; y < lunationYear; y++) {
-    const lsYear = y - LS_EPOCH_YEAR_CE;
-    if (lsYear > 0 && lsYear % 3 === 0) {
+  // Count completed Luna Sol Years before this lunation's Luna Sol Year
+  const lsYearForDate = getLunaSolYearFromDate(lunationStartDate);
+  for (let lsY = 1; lsY < lsYearForDate; lsY++) {
+    if (lsY % 3 === 0) {
       count++;
     }
   }
 
-  // If this lunation's year is a Ciallos year, check if we are
+  // If this lunation's Luna Sol Year is a Ciallos year, check if we are
   // past the Ciallos lunation using wheel-anchored detection.
   // When the adjusted wheel index is > 6, Ciallos has passed.
-  if (isCiallosYear(lunationYear)) {
+  if (lsYearForDate > 0 && lsYearForDate % 3 === 0) {
     const newMoonsSinceEpoch = countNewMoonsBetween(getAnchorDate(), lunationStartDate);
     const adjustedCount = newMoonsSinceEpoch - count;
     const monthIndex = ((adjustedCount % 12) + 12) % 12;
@@ -575,7 +622,7 @@ export function getColignyReading(date: Date): ColignyReading {
     // In a Ciallos year, months after Ciallos (wheel index >= 7) shift +1
     // to make room for Ciallos as month 7. Before Ciallos arrives, they
     // keep their standard 1-12 positions.
-    const inCiallosYear = isCiallosYear(currentNewMoon.date.getUTCFullYear());
+    const inCiallosYear = isCiallosForDate(currentNewMoon.date);
     const ciallosHasPassed = inCiallosYear && monthIndex > 6;
     if (ciallosHasPassed) {
       month = { ...baseMonth, position: baseMonth.position + 1 };

@@ -4,6 +4,7 @@ import {
   getAnchorDate,
   isCiallosLunation,
   countCiallosBeforeLunation,
+  isCiallosForDate,
 } from "./colignyCalendar";
 
 /* ───────────────────────────────────────────────────────────
@@ -328,7 +329,7 @@ export function getCurrentColignyMonth(date: Date): ColignyMonth {
   // In a Ciallos year, months after Ciallos (wheel index >= 7) shift +1
   // to make room for Ciallos as month 7. Before Ciallos arrives, they
   // keep their standard 1-12 positions.
-  const inCiallosYear = isCiallosYear(prevNM.date.getUTCFullYear());
+  const inCiallosYear = isCiallosForDate(prevNM.date);
   const ciallosHasPassed = inCiallosYear && monthIndex > 6;
   if (ciallosHasPassed) {
     return { ...baseMonth, position: (typeof baseMonth.position === "number" ? baseMonth.position : 12) + 1 };
@@ -481,7 +482,7 @@ export function getLunaSolDateString(date: Date, _solDayStart?: Date): LunaSolDa
     // In a Ciallos year, months after Ciallos (wheel index >= 7) shift +1
     // to make room for Ciallos as month 7. Before Ciallos arrives, they
     // keep their standard 1-12 positions.
-    const inCiallosYear = isCiallosYear(prevNM.getUTCFullYear());
+    const inCiallosYear = isCiallosForDate(prevNM);
     const ciallosHasPassed = inCiallosYear && monthIndex > 6;
     monthPosition = ciallosHasPassed ? basePosition + 1 : basePosition;
   }
@@ -532,7 +533,7 @@ export function getCurrentLunationProgress(date: Date): { month: ColignyMonth; p
     const adjustedMonths = monthsElapsed - ciallosCount;
     const monthIndex = adjustedMonths % 12;
     const baseMonth = COLIGNY_MONTHS[monthIndex];
-    const inCiallosYear = isCiallosYear(prevNM.getUTCFullYear());
+    const inCiallosYear = isCiallosForDate(prevNM);
     const ciallosHasPassed = inCiallosYear && monthIndex > 6;
     month = ciallosHasPassed
       ? { ...baseMonth, position: (typeof baseMonth.position === "number" ? baseMonth.position : 12) + 1 }
@@ -699,10 +700,17 @@ export function getLunaSolSeasonInfo(date: Date, hemisphere: Hemisphere): LunaSo
   // Update daysUntil for the current gate (will be <= 0 because it's in the past)
   current = { ...current, daysUntil: Math.round((current.date.getTime() - nowMs) / (1000 * 60 * 60 * 24)) };
 
-  // Next gate: first upcoming gate
+  // Next gate: first upcoming gate from current year, or first gate of next year
   const future = allGates.filter((g) => g.date.getTime() > nowMs)
     .sort((a, b) => a.daysUntil - b.daysUntil);
-  const next = future.length > 0 ? future[0] : allGates[0];
+  let next: WheelGate;
+  if (future.length > 0) {
+    next = future[0];
+  } else {
+    // All current-year gates have passed. Use first gate of next year.
+    const nextYearGates = computeWheelGates(new Date(date.getUTCFullYear() + 1, 0, 1), hemisphere);
+    next = nextYearGates[0];
+  }
 
   const synodicMonthsSinceAnchor = getSynodicMonthsSinceAnchor(date);
   const yearsSinceAnchor = lunaSolYear;
