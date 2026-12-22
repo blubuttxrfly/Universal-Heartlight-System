@@ -421,10 +421,20 @@ export function isCiallosLunation(lunationStartDate: Date): boolean {
   if (!isCiallosForDate(lunationStartDate)) return false;
 
   // Wheel-anchored detection: count new moons from the epoch anchor
-  // and subtract completed Ciallos insertions. When the adjusted wheel
-  // position reaches index 6 (the Giamonios seat), this lunation IS Ciallos.
+  // and subtract Ciallos insertions from PREVIOUS years only.
+  // We intentionally do NOT use countCiallosBeforeLunation here because
+  // that function includes the current year's Ciallos when monthIndex > 6,
+  // which would shift the adjusted index back to 6 and re-trigger Ciallos.
   const newMoonsSinceEpoch = countNewMoonsBetween(getAnchorDate(), lunationStartDate);
-  const previousCiallos = countCiallosBeforeLunation(lunationStartDate);
+  const lunationYear = lunationStartDate.getUTCFullYear();
+
+  let previousCiallos = 0;
+  for (let y = LS_EPOCH_YEAR_CE; y < lunationYear; y++) {
+    const lsYear = y - LS_EPOCH_YEAR_CE;
+    if (lsYear > 0 && lsYear % 3 === 0) {
+      previousCiallos++;
+    }
+  }
 
   const adjustedCount = newMoonsSinceEpoch - previousCiallos;
   const monthIndex = ((adjustedCount % 12) + 12) % 12;
@@ -580,13 +590,7 @@ export function getColignyReading(date: Date): ColignyReading {
 
   // Step 6: Lunation-level Ciallos detection
   // Check if THIS lunation is the Ciallos intercalary month
-  // (the 7th lunation of year 3, between Cutios and Giamonios)
   const isCiallos = isCiallosLunation(currentNewMoon.date);
-
-  // Count Ciallos insertions that have COMPLETED before this lunation.
-  // The subtraction happens after the Ciallos lunation ends,
-  // not at the January 1 year boundary.
-  const ciallosCount = countCiallosBeforeLunation(currentNewMoon.date);
 
   // Step 7: Determine month and day
   let month: ColignyMonth;
@@ -597,20 +601,37 @@ export function getColignyReading(date: Date): ColignyReading {
     month = CIALLOS_MONTH;
     ciallosActive = true;
   } else {
-    // Normal lunation: subtract completed Ciallos to keep 12-month sacred canon
-    const adjustedCount = newMoonsSinceEpoch - ciallosCount;
-    const monthIndex = getColignyMonthIndex(adjustedCount);
-    const baseMonth = COLIGNY_MONTHS[monthIndex];
-    // In a Ciallos year, months after Ciallos (wheel index >= 7) shift +1
-    // to make room for Ciallos as month 7. Before Ciallos arrives, they
-    // keep their standard 1-12 positions.
-    const inCiallosYear = isCiallosForDate(currentNewMoon.date);
-    const ciallosHasPassed = inCiallosYear && monthIndex > 6;
-    if (ciallosHasPassed) {
-      month = { ...baseMonth, position: baseMonth.position + 1 };
-    } else {
-      month = baseMonth;
+    // Normal lunation: subtract Ciallos from previous years for month indexing.
+    const lunationYear = currentNewMoon.date.getUTCFullYear();
+    let previousYearsCiallos = 0;
+    for (let y = LS_EPOCH_YEAR_CE; y < lunationYear; y++) {
+      const lsYear = y - LS_EPOCH_YEAR_CE;
+      if (lsYear > 0 && lsYear % 3 === 0) {
+        previousYearsCiallos++;
+      }
     }
+
+    const inCiallosYear = isCiallosForDate(currentNewMoon.date);
+    let rawIndex = ((newMoonsSinceEpoch - previousYearsCiallos) % 12 + 12) % 12;
+
+    // In a Ciallos year, months past Ciallos (rawIndex > 6) need to also
+    // subtract the current year's Ciallos lunation. This brings the wheel
+    // back to Giamonios (index 6) instead of skipping to Simivisonnios (7),
+    // so Giamonios follows Ciallos as month 8, through Cantlos as month 13.
+    let monthIndex: number;
+    let positionShift: boolean;
+    if (inCiallosYear && rawIndex > 6) {
+      monthIndex = ((newMoonsSinceEpoch - previousYearsCiallos - 1) % 12 + 12) % 12;
+      positionShift = true;
+    } else {
+      monthIndex = rawIndex;
+      positionShift = false;
+    }
+
+    const baseMonth = COLIGNY_MONTHS[monthIndex];
+    month = positionShift
+      ? { ...baseMonth, position: baseMonth.position + 1 }
+      : baseMonth;
     ciallosActive = false;
   }
 

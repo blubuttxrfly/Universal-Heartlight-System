@@ -3,7 +3,6 @@ import {
   countNewMoonsBetween,
   getAnchorDate,
   isCiallosLunation,
-  countCiallosBeforeLunation,
   isCiallosForDate,
 } from "./colignyCalendar";
 
@@ -319,19 +318,35 @@ export function getCurrentColignyMonth(date: Date): ColignyMonth {
 
   // Count actual new moons from epoch to the lunation-start NM
   // Zero mean math. Real sky only.
-  // Subtract completed Ciallos insertions to keep 12-month sacred canon.
   const monthsElapsed = countNewMoonsBetween(getAnchorDate(), prevNM.date);
-  const ciallosCount = countCiallosBeforeLunation(prevNM.date);
-  const adjustedMonths = monthsElapsed - ciallosCount;
-  const monthIndex = adjustedMonths % 12;
-  const baseMonth = COLIGNY_MONTHS[monthIndex];
+  const lunationYear = prevNM.date.getUTCFullYear();
+  let previousYearsCiallos = 0;
+  for (let y = LS_EPOCH_YEAR_CE; y < lunationYear; y++) {
+    const lsYear = y - LS_EPOCH_YEAR_CE;
+    if (lsYear > 0 && lsYear % 3 === 0) {
+      previousYearsCiallos++;
+    }
+  }
 
-  // In a Ciallos year, months after Ciallos (wheel index >= 7) shift +1
-  // to make room for Ciallos as month 7. Before Ciallos arrives, they
-  // keep their standard 1-12 positions.
   const inCiallosYear = isCiallosForDate(prevNM.date);
-  const ciallosHasPassed = inCiallosYear && monthIndex > 6;
-  if (ciallosHasPassed) {
+  let rawIndex = ((monthsElapsed - previousYearsCiallos) % 12 + 12) % 12;
+
+  // In a Ciallos year, months past Ciallos (rawIndex > 6) also subtract
+  // the current year's Ciallos lunation. This brings the wheel back to
+  // Giamonios (index 6) so Giamonios follows Ciallos as month 8,
+  // through Cantlos as month 13.
+  let monthIndex: number;
+  let positionShift: boolean;
+  if (inCiallosYear && rawIndex > 6) {
+    monthIndex = ((monthsElapsed - previousYearsCiallos - 1) % 12 + 12) % 12;
+    positionShift = true;
+  } else {
+    monthIndex = rawIndex;
+    positionShift = false;
+  }
+
+  const baseMonth = COLIGNY_MONTHS[monthIndex];
+  if (positionShift) {
     return { ...baseMonth, position: (typeof baseMonth.position === "number" ? baseMonth.position : 12) + 1 };
   }
   return baseMonth;
@@ -470,21 +485,38 @@ export function getLunaSolDateString(date: Date, _solDayStart?: Date): LunaSolDa
     monthPosition = 7;
     monthName = "Ciallos";
   } else {
-    // Normal month: determine position from Coligny month
+    // Normal month: determine position from Coligny month.
+    // Use previous years' Ciallos count for raw wheel index.
     const monthsElapsed = countNewMoonsBetween(getAnchorDate(), prevNM);
-    const ciallosCount = countCiallosBeforeLunation(prevNM);
-    const adjustedMonths = monthsElapsed - ciallosCount;
-    const monthIndex = adjustedMonths % 12;
+    const lunationYear = prevNM.getUTCFullYear();
+    let previousYearsCiallos = 0;
+    for (let y = LS_EPOCH_YEAR_CE; y < lunationYear; y++) {
+      const lsYear = y - LS_EPOCH_YEAR_CE;
+      if (lsYear > 0 && lsYear % 3 === 0) {
+        previousYearsCiallos++;
+      }
+    }
+
+    const inCiallosYear = isCiallosForDate(prevNM);
+    let rawIndex = ((monthsElapsed - previousYearsCiallos) % 12 + 12) % 12;
+
+    // In a Ciallos year, months past Ciallos (rawIndex > 6) also subtract
+    // the current year's Ciallos lunation so Giamonios follows Ciallos
+    // as month 8, through Cantlos as month 13.
+    let monthIndex: number;
+    let positionShift: boolean;
+    if (inCiallosYear && rawIndex > 6) {
+      monthIndex = ((monthsElapsed - previousYearsCiallos - 1) % 12 + 12) % 12;
+      positionShift = true;
+    } else {
+      monthIndex = rawIndex;
+      positionShift = false;
+    }
+
     const colignyMonth = COLIGNY_MONTHS[monthIndex];
     const basePosition = typeof colignyMonth.position === "number" ? colignyMonth.position : 12;
     monthName = colignyMonth.name;
-
-    // In a Ciallos year, months after Ciallos (wheel index >= 7) shift +1
-    // to make room for Ciallos as month 7. Before Ciallos arrives, they
-    // keep their standard 1-12 positions.
-    const inCiallosYear = isCiallosForDate(prevNM);
-    const ciallosHasPassed = inCiallosYear && monthIndex > 6;
-    monthPosition = ciallosHasPassed ? basePosition + 1 : basePosition;
+    monthPosition = positionShift ? basePosition + 1 : basePosition;
   }
 
   // Threshold Day: Day 33 of Ciallos (the rememberance)
@@ -529,13 +561,32 @@ export function getCurrentLunationProgress(date: Date): { month: ColignyMonth; p
     month = CIALLOS_MONTH;
   } else {
     const monthsElapsed = countNewMoonsBetween(getAnchorDate(), prevNM);
-    const ciallosCount = countCiallosBeforeLunation(prevNM);
-    const adjustedMonths = monthsElapsed - ciallosCount;
-    const monthIndex = adjustedMonths % 12;
-    const baseMonth = COLIGNY_MONTHS[monthIndex];
+    const lunationYear = prevNM.getUTCFullYear();
+    let previousYearsCiallos = 0;
+    for (let y = LS_EPOCH_YEAR_CE; y < lunationYear; y++) {
+      const lsYear = y - LS_EPOCH_YEAR_CE;
+      if (lsYear > 0 && lsYear % 3 === 0) {
+        previousYearsCiallos++;
+      }
+    }
+
     const inCiallosYear = isCiallosForDate(prevNM);
-    const ciallosHasPassed = inCiallosYear && monthIndex > 6;
-    month = ciallosHasPassed
+    let rawIndex = ((monthsElapsed - previousYearsCiallos) % 12 + 12) % 12;
+
+    // In a Ciallos year, months past Ciallos also subtract the current
+    // year's Ciallos lunation so Giamonios follows Ciallos as month 8.
+    let monthIndex: number;
+    let positionShift: boolean;
+    if (inCiallosYear && rawIndex > 6) {
+      monthIndex = ((monthsElapsed - previousYearsCiallos - 1) % 12 + 12) % 12;
+      positionShift = true;
+    } else {
+      monthIndex = rawIndex;
+      positionShift = false;
+    }
+
+    const baseMonth = COLIGNY_MONTHS[monthIndex];
+    month = positionShift
       ? { ...baseMonth, position: (typeof baseMonth.position === "number" ? baseMonth.position : 12) + 1 }
       : baseMonth;
   }
