@@ -206,10 +206,11 @@ export const COLIGNY_MONTHS: ColignyMonth[] = [
 ];
 
 /* ── Ciallos Intercalary Month (lunaSolSeason shape) ──
-   Inserted between Cutios (month 6) and Giamonios (month 7).
+   Ciallos is month 7, inserted between Cutios (month 6) and Giamonios
+   (month 8). In Ciallos years, months after Ciallos shift +1 (8-13).
    Silver Gold luminous Ray, the hue of Luna. ── */
 const CIALLOS_MONTH: ColignyMonth = {
-  position: 6.5,
+  position: 7,
   name: "Ciallos",
   meaning: "The season of exchange, Silver Gold luminosity where Luna and Sol trade breath and realign",
   fromSign: "Virgo",
@@ -322,8 +323,17 @@ export function getCurrentColignyMonth(date: Date): ColignyMonth {
   const ciallosCount = countCiallosBeforeLunation(prevNM.date);
   const adjustedMonths = monthsElapsed - ciallosCount;
   const monthIndex = adjustedMonths % 12;
+  const baseMonth = COLIGNY_MONTHS[monthIndex];
 
-  return COLIGNY_MONTHS[monthIndex];
+  // In a Ciallos year, months after Ciallos (wheel index >= 7) shift +1
+  // to make room for Ciallos as month 7. Before Ciallos arrives, they
+  // keep their standard 1-12 positions.
+  const inCiallosYear = isCiallosYear(prevNM.date.getUTCFullYear());
+  const ciallosHasPassed = inCiallosYear && monthIndex > 6;
+  if (ciallosHasPassed) {
+    return { ...baseMonth, position: (typeof baseMonth.position === "number" ? baseMonth.position : 12) + 1 };
+  }
+  return baseMonth;
 }
 
 /* ── Compute synodic months since anchor ── */
@@ -454,8 +464,9 @@ export function getLunaSolDateString(date: Date, _solDayStart?: Date): LunaSolDa
   let monthName: string;
 
   if (isCiallos) {
-    // Ciallos: 32 full days + Day 33 = Threshold Day = 33 total
-    monthPosition = 13; // Ciallos displayed as month 13
+    // Ciallos: month 7 in the Luna Sol Date, between Cutios (6) and Giamonios (8)
+    // 32 full days + Day 33 = Threshold Day = 33 total
+    monthPosition = 7;
     monthName = "Ciallos";
   } else {
     // Normal month: determine position from Coligny month
@@ -464,8 +475,15 @@ export function getLunaSolDateString(date: Date, _solDayStart?: Date): LunaSolDa
     const adjustedMonths = monthsElapsed - ciallosCount;
     const monthIndex = adjustedMonths % 12;
     const colignyMonth = COLIGNY_MONTHS[monthIndex];
-    monthPosition = typeof colignyMonth.position === "number" ? colignyMonth.position : 12;
+    const basePosition = typeof colignyMonth.position === "number" ? colignyMonth.position : 12;
     monthName = colignyMonth.name;
+
+    // In a Ciallos year, months after Ciallos (wheel index >= 7) shift +1
+    // to make room for Ciallos as month 7. Before Ciallos arrives, they
+    // keep their standard 1-12 positions.
+    const inCiallosYear = isCiallosYear(prevNM.getUTCFullYear());
+    const ciallosHasPassed = inCiallosYear && monthIndex > 6;
+    monthPosition = ciallosHasPassed ? basePosition + 1 : basePosition;
   }
 
   // Threshold Day: Day 33 of Ciallos (the rememberance)
@@ -513,7 +531,12 @@ export function getCurrentLunationProgress(date: Date): { month: ColignyMonth; p
     const ciallosCount = countCiallosBeforeLunation(prevNM);
     const adjustedMonths = monthsElapsed - ciallosCount;
     const monthIndex = adjustedMonths % 12;
-    month = COLIGNY_MONTHS[monthIndex];
+    const baseMonth = COLIGNY_MONTHS[monthIndex];
+    const inCiallosYear = isCiallosYear(prevNM.getUTCFullYear());
+    const ciallosHasPassed = inCiallosYear && monthIndex > 6;
+    month = ciallosHasPassed
+      ? { ...baseMonth, position: (typeof baseMonth.position === "number" ? baseMonth.position : 12) + 1 }
+      : baseMonth;
   }
 
   // Continuous progress through this actual lunation: 0 = prevNM, 1 = nextNM

@@ -7,8 +7,9 @@
  * From it, we derive everything: month name, day count, MAT/ANM.
  * 
  * Epoch: March 26, 5 CE at dawn (new moon solar eclipse)
- * Ciallos: every 3rd year, inserted between Cutios (month 6) and
- * Giamonios (month 7) at the spring threshold. 32 full days plus
+ * Ciallos: every 3rd year, inserted as month 7 between Cutios (month 6)
+ * and Giamonios (month 8) at the spring threshold. In Ciallos years,
+ * months after Ciallos shift to positions 8-13. 32 full days plus
  * a threshold bridge to day 33 (~15.01 hours) healing lunar-solar
  * drift. Silver Gold luminous Ray, the hue of Luna herself.
  * Ciallos is the year's ATENOUX, the great renewal breath.
@@ -195,13 +196,14 @@ export const COLIGNY_MONTHS: ColignyMonth[] = [
 
 /* ───────────────────────────────────────────────────────────
    Ciallos Intercalary Month
-   Inserted between Cutios (month 6) and Giamonios (month 7).
+   Ciallos is month 7, inserted between Cutios (month 6) and Giamonios
+   (month 8). In Ciallos years, months after Ciallos shift to 8-13.
    Silver Gold luminous Ray, the hue of Luna.
    32 full days + threshold bridge to day 33 (~15.01 hours).
    ─────────────────────────────────────────────────────────── */
 
 export const CIALLOS_MONTH: ColignyMonth = {
-  position: 6.5,
+  position: 7,
   name: "Ciallos",
   meaning: "The season of exchange, Silver Gold luminosity where Luna and Sol trade breath and realign",
   fromSign: "Virgo",
@@ -378,24 +380,28 @@ export function isCiallosLunation(lunationStartDate: Date): boolean {
   const lunationYear = lunationStartDate.getUTCFullYear();
   if (!isCiallosYear(lunationYear)) return false;
 
-  // Find the new moon closest to January 1 of the Ciallos year
-  // This is lunation 0 of year 3
-  const yearStart = new Date(Date.UTC(lunationYear, 0, 1));
-  const yearStartNM = findPreviousNewMoon(yearStart);
-  if (!yearStartNM) return false;
+  // Wheel-anchored detection: count new moons from the epoch anchor
+  // (March 26, 5 CE) and subtract completed Ciallos insertions from
+  // previous years. When the adjusted wheel position reaches index 6
+  // (the Giamonios seat), this lunation IS Ciallos in a Ciallos year.
+  // This anchors Ciallos to the same wheel as all other months,
+  // keeping it between Cutios (index 5) and Giamonios (index 6).
+  const newMoonsSinceEpoch = countNewMoonsBetween(getAnchorDate(), lunationStartDate);
 
-  // If this lunation started before the year-start new moon,
-  // it belongs to the previous year
-  if (lunationStartDate.getTime() < yearStartNM.date.getTime()) return false;
+  let previousCiallos = 0;
+  for (let y = LS_EPOCH_YEAR_CE; y < lunationYear; y++) {
+    const lsYear = y - LS_EPOCH_YEAR_CE;
+    if (lsYear > 0 && lsYear % 3 === 0) {
+      previousCiallos++;
+    }
+  }
 
-  // Count lunations from year-start to this lunation
-  const lunationInYear = countNewMoonsBetween(yearStartNM.date, lunationStartDate);
+  const adjustedCount = newMoonsSinceEpoch - previousCiallos;
+  const monthIndex = ((adjustedCount % 12) + 12) % 12;
 
-  // Ciallos is lunation 6 (0-indexed) = the 7th lunation of year 3
-  // Months 0-5: Samonios, Dumannios, Rivros, Anagantios, Ogronios, Cutios
-  // Month 6: Ciallos (intercalary)
-  // Month 7+: Giamonios, Simivisonnios, etc.
-  return lunationInYear === 6;
+  // Ciallos sits at the Giamonios seat (wheel index 6).
+  // In a Ciallos year, the lunation that WOULD be Giamonios IS Ciallos.
+  return monthIndex === 6;
 }
 
 /**
@@ -423,16 +429,14 @@ export function countCiallosBeforeLunation(lunationStartDate: Date): number {
   }
 
   // If this lunation's year is a Ciallos year, check if we are
-  // past the Ciallos lunation (lunation 7 or later)
+  // past the Ciallos lunation using wheel-anchored detection.
+  // When the adjusted wheel index is > 6, Ciallos has passed.
   if (isCiallosYear(lunationYear)) {
-    const yearStart = new Date(Date.UTC(lunationYear, 0, 1));
-    const yearStartNM = findPreviousNewMoon(yearStart);
-    if (yearStartNM) {
-      const lunationInYear = countNewMoonsBetween(yearStartNM.date, lunationStartDate);
-      // Ciallos is lunation 6. If we are at lunation 7+, Ciallos has passed
-      if (lunationInYear > 6) {
-        count++;
-      }
+    const newMoonsSinceEpoch = countNewMoonsBetween(getAnchorDate(), lunationStartDate);
+    const adjustedCount = newMoonsSinceEpoch - count;
+    const monthIndex = ((adjustedCount % 12) + 12) % 12;
+    if (monthIndex > 6) {
+      count++;
     }
   }
 
@@ -567,7 +571,17 @@ export function getColignyReading(date: Date): ColignyReading {
     // Normal lunation: subtract completed Ciallos to keep 12-month sacred canon
     const adjustedCount = newMoonsSinceEpoch - ciallosCount;
     const monthIndex = getColignyMonthIndex(adjustedCount);
-    month = COLIGNY_MONTHS[monthIndex];
+    const baseMonth = COLIGNY_MONTHS[monthIndex];
+    // In a Ciallos year, months after Ciallos (wheel index >= 7) shift +1
+    // to make room for Ciallos as month 7. Before Ciallos arrives, they
+    // keep their standard 1-12 positions.
+    const inCiallosYear = isCiallosYear(currentNewMoon.date.getUTCFullYear());
+    const ciallosHasPassed = inCiallosYear && monthIndex > 6;
+    if (ciallosHasPassed) {
+      month = { ...baseMonth, position: baseMonth.position + 1 };
+    } else {
+      month = baseMonth;
+    }
     ciallosActive = false;
   }
 

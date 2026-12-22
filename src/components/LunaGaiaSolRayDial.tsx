@@ -225,10 +225,11 @@ export function LunaGaiaSolRayDial({
 
     if (ciallosActive) {
       // Insert Ciallos sector between Cutios (index 5) and Giamonios (index 6)
-      // It occupies the same ecliptic span but is rendered as a luminous overlay
+      // Ciallos is month 7 in the Luna Sol Date. It occupies the same ecliptic
+      // span and is rendered as a luminous Silver Gold overlay.
       const ciallosSector = {
         month: {
-          position: 6.5,
+          position: 7,
           name: "Ciallos",
           meaning: "The season of exchange, Silver Gold luminosity where Luna and Sol trade breath and realign",
           fromSign: "Virgo",

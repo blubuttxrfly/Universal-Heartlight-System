@@ -40,7 +40,8 @@ import {
   COLIGNY_MONTHS,
   type Hemisphere,
 } from "./lib/lunaSolSeason";
-import { getColignyReading } from "./lib/colignyCalendar";
+import { getColignyReading, CIALLOS_SILVER, CIALLOS_GOLD } from "./lib/colignyCalendar";
+import { isCiallosYear } from "./lib/lunaSolSeason";
 
 /**
  * Universal Heartlight System — Live Clock
@@ -5259,10 +5260,32 @@ export default function AUTClock() {
 
   /* ── Coligny month index ──
      Used by the outer Coligny ring to identify the current Luna Month.
-     The ring rotates at its own slower rhythm via colignyRingRotationDeg. */
+     The ring rotates at its own slower rhythm via colignyRingRotationDeg.
+     In Ciallos years, a 13th Silver Gold sector for Ciallos is inserted
+     between Cutios (index 5) and Giamonios (index 6), and the ring
+     expands to 13 sectors. */
+  const ciallosYearActive = isCiallosYear(dialDate.getUTCFullYear());
+  const ringMonths: typeof COLIGNY_MONTHS = ciallosYearActive
+    ? [
+        ...COLIGNY_MONTHS.slice(0, 6),
+        {
+          position: 7,
+          name: "Ciallos",
+          meaning: "The season of exchange, Silver Gold luminosity where Luna and Sol trade breath and realign",
+          fromSign: "Virgo",
+          toSign: "Libra",
+          thresholdRays: { fromRay: "Silver Gold", fromColor: CIALLOS_SILVER, toRay: "Silver Gold", toColor: CIALLOS_GOLD },
+          daysLabel: "MAT" as const,
+          thresholdEclipticDeg: 180,
+        },
+        ...COLIGNY_MONTHS.slice(6),
+      ]
+    : COLIGNY_MONTHS;
+  const ringSectorCount = ringMonths.length;
+
   const colignyMonthIndex = heartlightColignyMonth
-    ? COLIGNY_MONTHS.findIndex((m) => m.name === heartlightColignyMonth.name)
-    : COLIGNY_MONTHS.findIndex((m) => m.name === lunaSolSeason.currentMonth.name);
+    ? ringMonths.findIndex((m) => m.name === heartlightColignyMonth.name)
+    : ringMonths.findIndex((m) => m.name === lunaSolSeason.currentMonth.name);
 
   // Days remaining in this zodiac sector (approximate based on Moon's orbital speed).
   // Moon moves ~13.2°/day, so 30° takes ~2.27 days.
@@ -5354,8 +5377,9 @@ export default function AUTClock() {
     if (dialOrientation !== "zenith") return 0;
     const progress = lunation?.progress ?? 0.5;
     const idx = colignyMonthIndex >= 0 ? colignyMonthIndex : 0;
-    return (idx - 1 + progress) * 30;
-  }, [dialOrientation, lunation, colignyMonthIndex]);
+    const sectorAngle = 360 / ringSectorCount;
+    return (idx - 1 + progress) * sectorAngle;
+  }, [dialOrientation, lunation, colignyMonthIndex, ringSectorCount]);
   // Conic-gradient ring path data for Luna dial: 360 thin wedges rendered as separate paths.
   const lunaConicWedges = useMemo(() => {
     const slices = 360;
@@ -7579,19 +7603,21 @@ export default function AUTClock() {
                         const outerR = RING_OUTER_RADIUS + 22;
                         const outerInnerR = RING_OUTER_RADIUS + 12;
                         const currentName = heartlightColignyMonth?.name ?? lunaSolSeason.currentMonth.name;
+                        const sectorAngle = 2 * Math.PI / ringSectorCount;
                         return (
                           <g transform={dialOrientation === "zenith" ? `rotate(${colignyRingRotationDeg.toFixed(2)})` : undefined}>
-                            {COLIGNY_MONTHS.map((month, i) => {
+                            {ringMonths.map((month, i) => {
                               // Prograde: months go CCW (negated i direction)
-                              const sectorStart = -Math.PI / 2 - i * (2 * Math.PI / 12);
-                              const sectorEnd = sectorStart + (2 * Math.PI / 12);
+                              const sectorStart = -Math.PI / 2 - i * sectorAngle;
+                              const sectorEnd = sectorStart + sectorAngle;
                               const midAngle = (sectorStart + sectorEnd) / 2;
                               const isCurrent = month.name === currentName;
+                              const isCiallosSector = month.name === "Ciallos";
                               const innerStart = polarToCartesian(outerInnerR, sectorStart);
                               const outerStart = polarToCartesian(outerR, sectorStart);
                               const innerEnd = polarToCartesian(outerInnerR, sectorEnd);
                               const outerEnd = polarToCartesian(outerR, sectorEnd);
-                              const largeArc = (2 * Math.PI / 12) <= Math.PI ? "0" : "1";
+                              const largeArc = sectorAngle <= Math.PI ? "0" : "1";
                               const path = [
                                 `M ${innerStart.x.toFixed(3)} ${innerStart.y.toFixed(3)}`,
                                 `L ${outerStart.x.toFixed(3)} ${outerStart.y.toFixed(3)}`,
@@ -7606,15 +7632,19 @@ export default function AUTClock() {
                                 <g key={`cm-${month.name}`}>
                                   <path
                                     d={path}
-                                    fill={isCurrent ? "rgba(125,211,252,0.12)" : "rgba(30,41,59,0.3)"}
-                                    stroke={isCurrent ? "rgba(125,211,252,0.5)" : "rgba(100,116,139,0.2)"}
+                                    fill={isCiallosSector
+                                      ? (isCurrent ? "rgba(212,175,55,0.18)" : "rgba(192,192,232,0.10)")
+                                      : (isCurrent ? "rgba(125,211,252,0.12)" : "rgba(30,41,59,0.3)")}
+                                    stroke={isCiallosSector
+                                      ? (isCurrent ? "rgba(212,175,55,0.6)" : "rgba(192,192,232,0.3)")
+                                      : (isCurrent ? "rgba(125,211,252,0.5)" : "rgba(100,116,139,0.2)")}
                                     strokeWidth={isCurrent ? "0.6" : "0.3"}
                                   />
                                   {isCurrent && (
                                     <path
                                       d={path}
                                       fill="none"
-                                      stroke="rgba(125,211,252,0.25)"
+                                      stroke={isCiallosSector ? "rgba(212,175,55,0.35)" : "rgba(125,211,252,0.25)"}
                                       strokeWidth="1.5"
                                       filter="url(#gateGlow)"
                                     />
@@ -7626,7 +7656,9 @@ export default function AUTClock() {
                                     dominantBaseline="middle"
                                     fontSize={isCurrent ? "3.4" : "2.8"}
                                     fontWeight={isCurrent ? "bold" : "normal"}
-                                    fill={isCurrent ? "#f8fafc" : "rgba(226,232,240,0.40)"}
+                                    fill={isCiallosSector
+                                      ? (isCurrent ? CIALLOS_GOLD : "rgba(192,192,232,0.55)")
+                                      : (isCurrent ? "#f8fafc" : "rgba(226,232,240,0.40)")}
                                     style={{ textShadow: "0 1px 2px rgba(15,23,42,0.8)" }}
                                     transform={`rotate(${labelDeg.toFixed(1)}, ${labelPos.x.toFixed(3)}, ${labelPos.y.toFixed(3)})`}
                                   >
@@ -8553,9 +8585,7 @@ export default function AUTClock() {
               </span>
               <span className="text-[10px] text-zinc-400">
                 {lunaSolDate.monthName}
-                {lunaSolDate.isCiallos && (lunaSolDate.isThresholdDay
-                  ? " · Threshold Day ✨"
-                  : " · Ciallos")}
+                {lunaSolDate.isCiallos && lunaSolDate.isThresholdDay && " · Threshold Day ✨"}
               </span>
             </div>
           </div>
@@ -8798,9 +8828,7 @@ export default function AUTClock() {
                 </span>
                 <span className="text-[11px] text-zinc-400">
                   {lunaSolDate.monthName}
-                  {lunaSolDate.isCiallos && (lunaSolDate.isThresholdDay
-                    ? " · Threshold Day ✨"
-                    : " · Ciallos")}
+                  {lunaSolDate.isCiallos && lunaSolDate.isThresholdDay && " · Threshold Day ✨"}
                 </span>
               </div>
             </div>

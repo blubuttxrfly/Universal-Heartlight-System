@@ -187,9 +187,7 @@ export function CosmicCalendarPanel({
               </span>
               <span className="text-[11px] text-slate-400">
                 {lunaSolDateMonthName}
-                {lunaSolDateIsCiallos && (lunaSolDateIsThresholdDay
-                  ? " · Threshold Day ✨"
-                  : " · Ciallos")}
+                {lunaSolDateIsCiallos && lunaSolDateIsThresholdDay && " · Threshold Day ✨"}
               </span>
             </div>
           ) : null}
