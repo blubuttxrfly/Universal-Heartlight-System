@@ -5180,7 +5180,7 @@ export default function AUTClock() {
       }
     : null;
   const pointerAngle = activeSegment
-    ? activeSegment.startAngle + rayProgress * segmentAngle
+    ? activeSegment.startAngle + (1 - rayProgress) * segmentAngle
     : Math.PI;
   // Conic-gradient ring path data for Sol dial.
   const solConicWedges = useMemo(() => {
