@@ -54,7 +54,7 @@ export const ZODIAC_RAY_ESSENCE = [
   "Initiation • courage • first-breath action",
   "Sensory stability • value • embodiment",
   "Curiosity • cognition • language • connection",
-  "Nurture • belonging • home-field devotion",
+  "Nurture • belonging • home as sanctuary",
   "Radiance • authentic joy • creative fire",
   "Refinement • sacred craft • healing precision",
   "Discernment • harmony • relational truth",
@@ -91,7 +91,7 @@ export const HOME_BEINGS = [
   "Aphrodite",
   "Hades",
   "Zeus",
-  "Chronos",
+  "Kronos",
   "Uranus",
   "Poseidon",
 ] as const;
@@ -105,7 +105,7 @@ export const HOME_BEING_GLYPHS: Record<string, string> = {
   Sol: "☉",
   Hades: "♇",
   Zeus: "♃",
-  Chronos: "♄",
+  Kronos: "♄",
   Uranus: "♅",
   Poseidon: "♆",
 };

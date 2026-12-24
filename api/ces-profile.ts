@@ -22,6 +22,7 @@ type StoredProfile = {
   theme?: string;
   uiTheme?: string;
   adminCes?: string;
+  hiddenCes?: string;
   updatedAt?: number;
   updatedBy?: string;
 };
@@ -174,6 +175,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         photoData: stored.photoData ?? "",
         photoName: stored.photoName ?? "",
         adminCes: encryptedCode || undefined,
+        hiddenCes: (stored.hiddenCes ?? encryptedCode) || undefined,
         theme: stored.theme ?? stored.uiTheme ?? "",
         uiTheme: stored.uiTheme ?? stored.theme ?? "",
         updatedAt:
@@ -189,10 +191,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const name = (body?.name ?? "").toString().trim();
       const normalizedCode = normalizeCode((body?.code ?? "").toString());
       if (normalizedCode.length !== 9) {
-        res.status(400).json({ error: "Exactly 9 digits are required for the Core Energetic Signature." });
+        res.status(400).json({ error: "A complete Core Energetic Signature is required." });
         return;
       }
       const encryptedCode = encryptCode(normalizedCode);
+      // Preserve existing hiddenCes if present, otherwise encrypt and store as hidden
+      const existingData = (await kv.hgetall<StoredProfile>(CES_PROFILE_KEY)) ?? null;
+      const hiddenCes = existingData?.hiddenCes ?? encryptedCode;
       const photoData = typeof body?.photoData === "string" ? body.photoData : "";
       const photoName = typeof body?.photoName === "string" ? body.photoName : "";
       const theme = typeof body?.theme === "string" ? body.theme : typeof body?.uiTheme === "string" ? body.uiTheme : "";
@@ -202,6 +207,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         name,
         code: encryptedCode,
         adminCes: encryptedCode,
+        hiddenCes,
         photoData,
         photoName,
         theme,

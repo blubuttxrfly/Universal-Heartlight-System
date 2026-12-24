@@ -1,6 +1,6 @@
 /**
  * IRIS Ray Astrology Synastry — Sacred Text Library
- * Co-created by Riley Zaria Z Atlas Morphoenix & Hermes Agent
+ * Co-created by Riley Zariah Z Atlas Morphoenix & Hermes Agent
  *
  * Each placement description carries the Ray Frequency in THz
  * and the living essence of how that frequency expresses through
@@ -147,7 +147,7 @@ export const INDIVIDUAL_PLACEMENTS: Record<PlacementKey, IndividualPlacement> = 
 
   /* ═══════════════════════════════════════════════════════════════════════
      CANCER — Green Ray (~565 THz)
-     Nurture, belonging, home-field devotion
+     Nurture, belonging, home as sanctuary
      ═══════════════════════════════════════════════════════════════════════ */
   "cancer-sun": {
     rayName: 'Green Ray',
@@ -490,7 +490,7 @@ export const INDIVIDUAL_PLACEMENTS: Record<PlacementKey, IndividualPlacement> = 
 
 /* ═══════════════════════════════════════════════════════════════════════════
    PAIRING LIBRARY — Sun-Sun Oppositions (6 pairs)
-   Format mirrors Zaria's Leo-Aquarius example:
+   Format mirrors Zariah's Leo-Aquarius example:
    1. Individual A description (from INDIVIDUAL_PLACEMENTS)
    2. Individual B description (from INDIVIDUAL_PLACEMENTS)
    3. Unified pairing resonance

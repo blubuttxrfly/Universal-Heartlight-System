@@ -47,7 +47,7 @@ function planetAngle(eclipticDeg: number): number {
 
 /* ── Planet data: 10 bodies ordered from Gaia ───────────────
    Luna (position 1) and Sol (position 2) are innermost, then
-   Aphrodite, Hermes, Ares, Zeus, Uranus, Chronos, Poseidon,
+   Aphrodite, Hermes, Ares, Zeus, Uranus, Kronos, Poseidon,
    Hades (position 10) outermost.  Each gets a dedicated orbit
    ring radius in SVG viewBox units.  Radii spread between
    RING_INNER+4 and RING_OUTER-2 to avoid overlap and fill the
@@ -67,7 +67,7 @@ const RING_INNER = 22;
 const ASTRO_BODIES: AstroBody[] = [
   { body: Astronomy.Body.Pluto,   name: "Hades",     key: "Pluto",   orbitRadius: 59, imageRadius: 2.2, orbitColor: "rgba(205,180,255,0.10)" },
   { body: Astronomy.Body.Neptune, name: "Poseidon",  key: "Neptune", orbitRadius: 55, imageRadius: 3.0, orbitColor: "rgba(122,162,255,0.10)" },
-  { body: Astronomy.Body.Saturn,  name: "Chronos",   key: "Saturn",  orbitRadius: 51, imageRadius: 3.5, orbitColor: "rgba(220,202,166,0.10)" },
+  { body: Astronomy.Body.Saturn,  name: "Kronos",   key: "Saturn",  orbitRadius: 51, imageRadius: 3.5, orbitColor: "rgba(220,202,166,0.10)" },
   { body: Astronomy.Body.Uranus,  name: "Uranus",    key: "Uranus",  orbitRadius: 47, imageRadius: 3.2, orbitColor: "rgba(125,211,252,0.10)" },
   { body: Astronomy.Body.Jupiter, name: "Zeus",      key: "Jupiter", orbitRadius: 42, imageRadius: 4.0, orbitColor: "rgba(242,192,120,0.10)" },
   { body: Astronomy.Body.Mars,    name: "Ares",      key: "Mars",    orbitRadius: 38, imageRadius: 2.8, orbitColor: "rgba(255,106,61,0.12)" },

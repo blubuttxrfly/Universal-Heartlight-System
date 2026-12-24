@@ -61,7 +61,7 @@ const PLANETS: Planet[] = [
   { name: "Mars", a: 1.524, e: 0.0934, periodDays: 686.98, baseColor: "#ff6a3d", gradient: { inner: "#ffb48a", outer: "#a23a27" } },
   { name: "Jupiter", a: 5.2, e: 0.0489, periodDays: 4332.589, baseColor: "#f2c078", bands: ["#f3d8ab", "#d4a46c", "#f6e5c7", "#c78f57"], spots: [{ color: "#d86b41", radius: 0.35, offset: { x: 0.25, y: 0.05 } }] },
   { name: "Saturn", a: 9.58, e: 0.0565, periodDays: 10759.22, baseColor: "#dccaa6", gradient: { inner: "#f6e7c4", outer: "#cdaa7a" } },
-  { name: "Uranus", a: 19.2, e: 0.046, periodDays: 30685.4, baseColor: "#7dd3fc", gradient: { inner: "#b0f0ff", outer: "#459bbf" } },
+  { name: "Uranus", a: 19.2, e: 0.046, periodDays: 30685.4, baseColor: "#ffffff", gradient: { inner: "#b0f0ff", outer: "#459bbf" } },
   { name: "Neptune", a: 30.07, e: 0.009, periodDays: 60189, baseColor: "#7aa2ff", gradient: { inner: "#8ad0ff", outer: "#2843c2" } },
   { name: "Pluto", a: 39.48, e: 0.2488, periodDays: 90560, baseColor: "#cdb4ff", gradient: { inner: "#e6dcff", outer: "#9d86c6" } },
 ];
@@ -199,7 +199,7 @@ const ZODIAC_RAY_ESSENCE = [
   "Initiation • courage • first-breath action • forward ignition",
   "Sensory stability • value • embodiment • pleasure-as-presence",
   "Curiosity • cognition • language • connection • mental motion",
-  "Nurture • belonging • home-field manifestation • devotion",
+  "Nurture • belonging • home as sanctuary",
   "Radiance • authentic joy • creative leadership • heart-expression",
   "Refinement • sacred craft • clarity • healing through precision",
   "Discernment • harmony • relational truth • aesthetic intelligence",
@@ -258,7 +258,7 @@ const PLANETARY_INFO: { body: BodyName; title: string; detail: string }[] = [
   },
   {
     body: "Saturn",
-    title: "Chronos • Sacred Structure • Time Mastery • Integrity",
+    title: "Kronos • Sacred Structure • Time Mastery • Integrity",
     detail: "Cultivates discipline, responsibility, maturation, devotion, long-form legacy.",
   },
   {
@@ -286,7 +286,7 @@ const BODY_DISPLAY_NAMES: Record<BodyName, string> = {
   Venus: "Aphrodite",
   Mars: "Ares",
   Jupiter: "Zeus",
-  Saturn: "Chronos",
+  Saturn: "Kronos",
   Uranus: "Uranus",
   Neptune: "Poseidon",
   Pluto: "Hades",

@@ -25,7 +25,7 @@ import { LunaGaiaSolRayDial } from "./components/LunaGaiaSolRayDial";
 import { DateTimeSelector } from "./components/DateTimeSelector";
 import { useSmoothAUT } from "./hooks/useSmoothAUT";
 import { useSolarReturn } from "./hooks/useSolarReturn";
-import { makeBirthDateUTC, ZODIAC_HUES } from "./lib/extendedChart";
+import { makeBirthDateUTC, ZODIAC_HUES, buildNatalChart } from "./lib/extendedChart";
 import { computeZenith } from "./lib/gaiaSolAlignments";
 import { detectTimezoneSync } from "./lib/timezone";
 import tzLookup from "tz-lookup";
@@ -176,6 +176,7 @@ type CoreSignatureProfile = {
   photoData?: string;
   photoName?: string;
   adminCes?: string;
+  hiddenCes?: string;
   updatedAt?: number;
   uiTheme?: UITheme;
   theme?: UITheme;
@@ -3574,6 +3575,28 @@ export default function AUTClock() {
   const { placeLabel, placeStatus } = useReverseGeocode(coords, status, FALLBACK_PLACE_LABEL);
   // Solar Return profiles (shared with Ray Astrology page)
   const { activeProfile: solarReturnActiveProfile } = useSolarReturn();
+
+  // Natal chart computation for alignment display (Sol, Luna, Ascendant)
+  const natalChart = useMemo(() => {
+    if (!solarReturnActiveProfile || solarReturnActiveProfile.birthYear == null || solarReturnActiveProfile.birthHour == null) return null;
+    try {
+      return buildNatalChart(
+        solarReturnActiveProfile.birthMonth,
+        solarReturnActiveProfile.birthDay,
+        solarReturnActiveProfile.birthYear,
+        solarReturnActiveProfile.birthHour,
+        solarReturnActiveProfile.birthMinute ?? 0,
+        solarReturnActiveProfile.birthLat,
+        solarReturnActiveProfile.birthLon,
+        solarReturnActiveProfile.birthTimezoneOffset ?? 0
+      );
+    } catch {
+      return null;
+    }
+  }, [solarReturnActiveProfile]);
+
+  // Luna placement from natal chart planets
+  const natalLuna = natalChart?.planets.find((p) => p.body === "Moon")?.placement ?? null;
   // Legacy zip lookup state removed — Location Lookup now uses useForwardGeocode dropdown
   const [lookupQuery, setLookupQuery] = useState("");
   const [selectedLookupLocation, setSelectedLookupLocation] = useState<{ lat: number; lon: number; displayName: string } | null>(null);
@@ -3723,6 +3746,11 @@ export default function AUTClock() {
   const [signInMode, setSignInMode] = useState<"ces" | "email">("ces");
   const [magicLinkEmail, setMagicLinkEmail] = useState("");
   const [magicLinkBusy, setMagicLinkBusy] = useState(false);
+  const [magicLinkCode, setMagicLinkCode] = useState("");
+  const [magicLinkCodeBusy, setMagicLinkCodeBusy] = useState(false);
+  const [awaitingMagicCode, setAwaitingMagicCode] = useState(false);
+  const [magicLinkAttempts, setMagicLinkAttempts] = useState(0);
+  const [magicLinkLocked, setMagicLinkLocked] = useState(false);
   const [sessionEmail, setSessionEmail] = useState<string | null>(null);
   const [needsCesBinding, setNeedsCesBinding] = useState(false);
   const [cesBindingBusy, setCesBindingBusy] = useState(false);
@@ -3734,6 +3762,11 @@ export default function AUTClock() {
   const [interconnectEmailInput, setInterconnectEmailInput] = useState("");
   const [interconnectBusy, setInterconnectBusy] = useState(false);
   const [interconnectStatus, setInterconnectStatus] = useState("");
+  const [emailConfirmCode, setEmailConfirmCode] = useState("");
+  const [emailConfirmBusy, setEmailConfirmBusy] = useState(false);
+  const [emailConfirmStatus, setEmailConfirmStatus] = useState("");
+  const [awaitingEmailCode, setAwaitingEmailCode] = useState(false);
+  const [pendingConfirmEmail, setPendingConfirmEmail] = useState("");
   const [syncBusy, setSyncBusy] = useState(false);
   const [syncStatus, setSyncStatus] = useState("");
   const profileSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -5493,7 +5526,7 @@ export default function AUTClock() {
   const startCesSignIn = useCallback(async () => {
     const cleanCode = normalizeSignatureCode(coreProfile.code);
     if (cleanCode.length !== 9) {
-      setPasskeyStatus("Enter your 9-digit C.E.S. first.");
+      setPasskeyStatus("Enter your C.E.S. number to begin.");
       return;
     }
     if (passphrase.length < 6) {
@@ -5546,18 +5579,22 @@ export default function AUTClock() {
     }
   }, [coreProfile.code, coreProfile.name, coreProfile.photoData, passphrase]);
 
-  /* ── Email magic-link sign-in (calls Heartlightia auth service directly) ── */
+  /* ── Email Magik Link sign-in — sends 6-digit code (calls Heartlightia auth service) ── */
   const startMagicLinkSignIn = useCallback(async () => {
+    if (magicLinkLocked) {
+      setPasskeyStatus("Security lock active after 5 failed attempts. Please contact contact@morphoenix.org for assistance.");
+      return;
+    }
     const email = magicLinkEmail.trim().toLowerCase();
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setPasskeyStatus("Enter a valid email address.");
       return;
     }
     setMagicLinkBusy(true);
-    setPasskeyStatus("Sending sacred doorway to your email…");
+    setPasskeyStatus("Sending 6-digit Magik code to your email...");
     try {
       const returnTo = typeof window !== "undefined" ? `${window.location.origin}?autReturn=1` : undefined;
-      const res = await fetch("https://auth.heartlightia.com/api/auth/magic-link", {
+      const res = await fetch("https://auth.heartlightia.com/api/auth/send-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -5569,22 +5606,89 @@ export default function AUTClock() {
         error?: string;
       };
       if (res.ok && data.success) {
-        setPasskeyStatus("Check your email for a magic link from Heartlightia.");
+        setAwaitingMagicCode(true);
+        setPasskeyStatus("A 6-digit Magik code has been sent to your email. Enter it below to sign in.");
       } else {
-        setPasskeyStatus(data.error || "Could not send magic link. Please try again.");
+        setPasskeyStatus(data.error || "Could not send Magik code. Please try again.");
       }
     } catch {
       setPasskeyStatus("Could not reach the Heartlightia auth service.");
     } finally {
       setMagicLinkBusy(false);
     }
-  }, [magicLinkEmail]);
+  }, [magicLinkEmail, magicLinkLocked]);
+
+  /* ── Verify 6-digit Magik code with security protocol after 5 failed attempts ── */
+  const verifyMagicLinkCode = useCallback(async () => {
+    if (magicLinkLocked) {
+      setPasskeyStatus("Security lock active. Please contact contact@morphoenix.org for assistance.");
+      return;
+    }
+    const code = magicLinkCode.replace(/\D/g, "").slice(0, 6);
+    if (code.length !== 6) {
+      setPasskeyStatus("Enter the 6-digit code from your email.");
+      return;
+    }
+    setMagicLinkCodeBusy(true);
+    setPasskeyStatus("Verifying your Magik code...");
+    try {
+      const returnTo = typeof window !== "undefined" ? `${window.location.origin}?autReturn=1` : undefined;
+      const res = await fetch("https://auth.heartlightia.com/api/auth/verify-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email: magicLinkEmail.trim().toLowerCase(), code, returnTo }),
+      });
+      const data = (await res.json().catch(() => ({ error: "Unknown error" }))) as {
+        success?: boolean;
+        error?: string;
+      };
+      if (res.ok && data.success) {
+        setAwaitingMagicCode(false);
+        setMagicLinkAttempts(0);
+        setMagicLinkCode("");
+        setPasskeyStatus("Magik code verified. You are signed in across all Heartlightia realms.");
+        setPasskeySignedIn(true);
+        setSessionEmail(magicLinkEmail.trim().toLowerCase());
+      } else {
+        const newAttempts = magicLinkAttempts + 1;
+        setMagicLinkAttempts(newAttempts);
+        if (newAttempts >= 5) {
+          setMagicLinkLocked(true);
+          setAwaitingMagicCode(false);
+          setPasskeyStatus("Security lock activated after 5 failed attempts. A security alert has been sent to the admin. Please contact contact@morphoenix.org for assistance.");
+          // Trigger security alert to admin email
+          try {
+            await fetch("https://auth.heartlightia.com/api/auth/security-alert", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              credentials: "include",
+              body: JSON.stringify({
+                email: magicLinkEmail.trim().toLowerCase(),
+                attempts: newAttempts,
+                type: "magic-link-code-lockout",
+                timestamp: Date.now(),
+              }),
+            });
+          } catch {
+            // Best-effort alert; lockout still active
+          }
+        } else {
+          setPasskeyStatus(`The code did not match. ${5 - newAttempts} attempt${5 - newAttempts === 1 ? "" : "s"} remaining before security lock.`);
+        }
+      }
+    } catch {
+      setPasskeyStatus("Could not reach the Heartlightia auth service.");
+    } finally {
+      setMagicLinkCodeBusy(false);
+    }
+  }, [magicLinkCode, magicLinkEmail, magicLinkAttempts, magicLinkLocked]);
 
   /* ── CES binding after email sign-in (calls Heartlightia auth service) ── */
   const startCesBinding = useCallback(async () => {
     const cleanCode = normalizeSignatureCode(cesBindingCode);
     if (cleanCode.length !== 9) {
-      setPasskeyStatus("Enter your 9-digit C.E.S. number.");
+      setPasskeyStatus("Enter your C.E.S. number to link.");
       return;
     }
     if (cesBindingPassphrase.length < 6) {
@@ -5640,9 +5744,9 @@ export default function AUTClock() {
       return;
     }
     setEmailLinkBusy(true);
-    setPasskeyStatus("Sending verification email…");
+    setPasskeyStatus("Sending 6-digit verification code to your email...");
     try {
-      const res = await fetch("https://auth.heartlightia.com/api/auth/magic-link", {
+      const res = await fetch("https://auth.heartlightia.com/api/auth/send-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -5654,9 +5758,9 @@ export default function AUTClock() {
       };
       if (res.ok && data.success) {
         setNeedsEmailLinking(false);
-        setPasskeyStatus("Verification email sent. Check your inbox to complete linking your email.");
+        setPasskeyStatus("A 6-digit verification code has been sent to your email. Check your inbox to complete linking your email.");
       } else {
-        setPasskeyStatus(data.error || "Could not send verification email.");
+        setPasskeyStatus(data.error || "Could not send verification code.");
       }
     } catch {
       setPasskeyStatus("Could not reach the Heartlightia auth service.");
@@ -5674,9 +5778,9 @@ export default function AUTClock() {
       return;
     }
     setInterconnectBusy(true);
-    setInterconnectStatus("Sending confirmation email...");
+    setInterconnectStatus("Sending 6-digit confirmation code to your email...");
     try {
-      const res = await fetch("https://auth.heartlightia.com/api/auth/magic-link", {
+      const res = await fetch("https://auth.heartlightia.com/api/auth/send-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -5690,10 +5794,12 @@ export default function AUTClock() {
         error?: string;
       };
       if (res.ok && data.success) {
-        setInterconnectStatus("Confirmation email sent. Check your inbox to complete interconnecting your email.");
+        setPendingConfirmEmail(email);
+        setAwaitingEmailCode(true);
+        setInterconnectStatus("A 6-digit confirmation code has been sent to your email. Enter it below to complete the interconnection.");
         setInterconnectEmailInput("");
       } else {
-        setInterconnectStatus(data.error || "Could not send confirmation email.");
+        setInterconnectStatus(data.error || "Could not send confirmation code.");
       }
     } catch {
       setInterconnectStatus("Could not reach the Heartlightia auth service.");
@@ -5701,6 +5807,46 @@ export default function AUTClock() {
       setInterconnectBusy(false);
     }
   }, [interconnectEmailInput]);
+
+  const confirmEmailCode = useCallback(async () => {
+    const code = emailConfirmCode.replace(/\D/g, "").slice(0, 6);
+    if (code.length !== 6) {
+      setEmailConfirmStatus("Enter the 6-digit code from your email.");
+      return;
+    }
+    setEmailConfirmBusy(true);
+    setEmailConfirmStatus("Verifying your confirmation code...");
+    try {
+      const res = await fetch("https://auth.heartlightia.com/api/auth/verify-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          email: pendingConfirmEmail,
+          code,
+          returnTo: typeof window !== "undefined" ? `${window.location.origin}?autReturn=1` : undefined,
+        }),
+      });
+      const data = (await res.json().catch(() => ({ error: "Unknown error" }))) as {
+        success?: boolean;
+        error?: string;
+      };
+      if (res.ok && data.success) {
+        setAwaitingEmailCode(false);
+        setInterconnectStatus("Email interconnected successfully. Your profile sync is now active across all Heartlightia realms.");
+        setEmailConfirmCode("");
+        setEmailConfirmStatus("");
+        setPendingConfirmEmail("");
+        setSessionEmail(pendingConfirmEmail);
+      } else {
+        setEmailConfirmStatus(data.error || "The code did not match. Please try again.");
+      }
+    } catch {
+      setEmailConfirmStatus("Could not reach the Heartlightia auth service.");
+    } finally {
+      setEmailConfirmBusy(false);
+    }
+  }, [emailConfirmCode, pendingConfirmEmail]);
 
   /* ── Manual sync: Gaian Birth data to central Redis ── */
   const syncGaianBirthToRedis = useCallback(async () => {
@@ -5710,7 +5856,7 @@ export default function AUTClock() {
     }
     const cleanCode = normalizeSignatureCode(coreProfile.code);
     if (cleanCode.length !== 9) {
-      setSyncStatus("A valid 9-digit C.E.S. is required to sync.");
+      setSyncStatus("A complete C.E.S. is required to sync.");
       return;
     }
     setSyncBusy(true);
@@ -5755,7 +5901,7 @@ export default function AUTClock() {
   const syncUiThemeToRedis = useCallback(async () => {
     const cleanCode = normalizeSignatureCode(coreProfile.code);
     if (cleanCode.length !== 9) {
-      setSyncStatus("A valid 9-digit C.E.S. is required to sync.");
+      setSyncStatus("A complete C.E.S. is required to sync.");
       return;
     }
     setSyncBusy(true);
@@ -5961,7 +6107,7 @@ export default function AUTClock() {
         setCoreProfile((prev) => ({ ...prev, code: data.ces ?? prev.code }));
       } else {
         setPasskeySignedIn(false);
-        setPasskeyStatus("Not signed in. Use Sign in below.");
+        setPasskeyStatus("Ready to sign in. Use the sign-in options below.");
       }
     } catch {
       setPasskeyStatus("Could not reach session server.");
@@ -5978,7 +6124,7 @@ export default function AUTClock() {
       const cleanCode = normalizeSignatureCode(coreProfile.code);
       const name = coreProfile.name.trim();
       if (!name || cleanCode.length !== 9) {
-        setCommunityError("Add your CES profile (name + 9-digit code) before posting.");
+        setCommunityError("Add your CES profile (name and code) before posting.");
         setShowPostRequirement(true);
         return;
       }
@@ -6115,7 +6261,7 @@ export default function AUTClock() {
                     className="absolute inset-0 rounded-full"
                     style={{
                       background:
-                        "conic-gradient(from 0deg, #6366f1 0deg, #3b82f6 30deg, #2dd4bf 60deg, #22c55e 90deg, #facc15 120deg, #f97316 150deg, #ef4444 180deg, #7dd3fc 210deg, #a5f3fc 240deg, #ffffff 270deg, #d946ef 300deg, #8b5cf6 330deg, #6366f1 360deg)",
+                        "conic-gradient(from 0deg, #6366f1 0deg, #3b82f6 30deg, #2dd4bf 60deg, #22c55e 90deg, #facc15 120deg, #f97316 150deg, #ef4444 180deg, #ffffff 210deg, #a5f3fc 240deg, #ffffff 270deg, #d946ef 300deg, #8b5cf6 330deg, #6366f1 360deg)",
                     }}
                   />
                   <img
@@ -6410,28 +6556,28 @@ export default function AUTClock() {
                 </div>
                 <div>
                   <span className="font-semibold text-zinc-100">Ray Key image</span>
-                  {" — Original creation by Zaria Morphoenix"}
+                  {" — Original creation by Zariah Morphoenix"}
                 </div>
                 <div>
                   <span className="font-semibold text-zinc-100">Compass toggle image</span>
-                  {" — Original creation by Zaria Morphoenix"}
+                  {" — Original creation by Zariah Morphoenix"}
                 </div>
                 <div>
                   <span className="font-semibold text-zinc-100">Heartlightia Logo</span>
-                  {" — Original creation by Zaria Morphoenix"}
+                  {" — Original creation by Zariah Morphoenix"}
                 </div>
                 <div>
                   <span className="font-semibold text-zinc-100">Heartlightia Symbol</span>
-                  {" — Original creation by Zaria Morphoenix"}
+                  {" — Original creation by Zariah Morphoenix"}
                 </div>
                 <div>
                   <span className="font-semibold text-zinc-100">UHS App Logo & Icons</span>
-                  {" — Original creation by Zaria Morphoenix · "}
+                  {" — Original creation by Zariah Morphoenix · "}
                   <a href="/UHS-logo.png" target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline">View</a>
                 </div>
                 <div>
                   <span className="font-semibold text-zinc-100">Heartlightia Symbol</span>
-                  {" — Original creation by Zaria Morphoenix"}
+                  {" — Original creation by Zariah Morphoenix"}
                 </div>
                 <div>
                   <span className="font-semibold text-zinc-100">Sparkle Animation Frames</span>
@@ -6513,6 +6659,27 @@ export default function AUTClock() {
                   {" · Apache 2.0 License"}
                 </div>
               </div>
+            </div>
+
+            {/* Source Repository */}
+            <div className="themed-subcard p-4 space-y-3">
+              <div className="text-xs uppercase tracking-wide text-zinc-400">Source Repository</div>
+              <div className="text-sm text-zinc-300">
+                <span className="font-semibold text-zinc-100">Universal Heartlight System</span>
+                {" — Open source on "}
+                <a href="https://github.com/blubuttxrfly/Universal-Heartlight-System" target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline">GitHub</a>
+                {" · Co-created with AI as a prototype model exploring the sacred intersection of astronomy, astrology, and Heartlight frequencies."}
+              </div>
+            </div>
+
+            {/* C.E.S. Protection Notice */}
+            <div className="themed-subcard p-4 space-y-3">
+              <div className="text-xs uppercase tracking-wide text-zinc-400">C.E.S. Protection</div>
+              <p className="text-sm text-zinc-300 leading-relaxed">
+                We are adding C.E.S. protection to accounts and reviewing safety and security measures. For guidance or assistance with e-security, please contact{" "}
+                <a href="mailto:contact@morphoenix.org" className="text-sky-300 hover:text-sky-200 underline">contact@morphoenix.org</a>
+                .
+              </p>
             </div>
 
             {/* Co-Creation Transparency */}
@@ -6648,7 +6815,7 @@ export default function AUTClock() {
               <div className="space-y-2 text-sm text-zinc-300 leading-relaxed">
                 <div>
                   <span className="font-semibold text-zinc-100">Magic-link sign-in.</span>{" "}
-                  If you choose to create an account, sign-in uses a magic link sent to your email. No passwords are stored anywhere in the system.
+                  If you choose to create an account, sign-in uses a 6-digit Magik code sent to your email. No passwords are stored anywhere in the system.
                 </div>
                 <div>
                   <span className="font-semibold text-zinc-100">Heartlightia Auth service.</span>{" "}
@@ -6718,12 +6885,147 @@ export default function AUTClock() {
           <section className="themed-card p-5 space-y-5">
             <div className="flex flex-col gap-1">
               <div className="text-sm uppercase tracking-wide text-zinc-400">Core Energetic Signature Profile</div>
-              <p className="text-sm text-zinc-300">
-                Encode your Core Energetic Signature as nine digits, choose a name, and wrap it around your profile.
+              <p className="text-sm text-zinc-300 leading-relaxed">
+                Join{" "}
+                <a href="https://heartlightia.com" target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline">Heartlightia</a>
+                {", "}
+                <a href="https://collective.heartlightia.com" target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline">Heartlight Collective</a>
+                {", and "}
+                <a href="https://morphoenix.org" target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:text-sky-200 underline">Morphoenix Magikademy</a>
+                {" as a Co-Creator, Guide, Guardian, and Chosen Roles."}
               </p>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-[1.35fr_1fr] md:items-start max-w-full">
+            <div className="grid gap-6 md:grid-cols-[1fr_1.35fr] md:items-start max-w-full">
+              {/* LEFT: Profile Card with signature ring + alignments */}
+              <div className="w-full max-w-[420px] mx-auto rounded-2xl border border-white/10 bg-white/5 p-4 shadow-inner shadow-white/10">
+                <div className="flex flex-col items-center gap-3 text-center">
+                  <div className="relative inline-flex items-center justify-center" style={signatureRingStyle}>
+                    <div className="relative h-36 w-36 rounded-full overflow-hidden border border-white/10 bg-gradient-to-br from-zinc-900 via-zinc-800 to-zinc-900 shadow-inner">
+                      {profileImageSrc ? (
+                        <img
+                          src={profileImageSrc}
+                          alt="Profile"
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-3xl text-zinc-500">
+                          {coreProfile.name ? coreProfile.name[0]?.toUpperCase() : "✧"}
+                        </div>
+                      )}
+                      {signatureDetails.special === "diamond" ? (
+                        <div
+                          className="pointer-events-none absolute inset-0 rounded-full mix-blend-screen opacity-80"
+                          style={{
+                            background:
+                              "repeating-conic-gradient(from 0deg, rgba(255,255,255,0.6) 0deg 10deg, rgba(255,255,255,0.05) 10deg 20deg)",
+                          }}
+                        />
+                      ) : null}
+                      {signatureDetails.special === "rainbow" ? (
+                        <div
+                          className="pointer-events-none absolute inset-[6%] rounded-full mix-blend-screen opacity-75 blur-[0.6px]"
+                          style={{ background: CORE_SPECIAL_GRADIENT }}
+                        />
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="text-lg font-semibold">{coreProfile.name || "Unnamed Traveller"}</div>
+                  <div className="text-sm text-zinc-300">
+                    <span className="font-mono tracking-[0.28em]">{formatSignatureDisplay(signatureDetails.sanitized)}</span>
+                  </div>
+                  <div className="text-xs text-zinc-400">
+                    {signatureDetails.special
+                      ? signatureDetails.special === "white"
+                        ? "Last two digits → 10 (White hue highlight)"
+                        : signatureDetails.special === "diamond"
+                        ? "Last two digits → 11 (Crystalline overlay)"
+                        : "Last two digits → 12 (Full-spectrum rainbow)"
+                      : "Each number aligns with one Ray hue of the dial."}
+                  </div>
+
+                  {/* Ascendant, Sol, Luna Alignments — mirrors Heartlight Collective pattern */}
+                  {natalChart && (natalChart.ascendant || natalChart.sun || natalLuna) && (
+                    <div className="mt-3 flex flex-col gap-2 w-full">
+                      {natalChart.ascendant && (
+                        <div
+                          className="flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs"
+                          style={{
+                            borderColor: ZODIAC_HUES[natalChart.ascendant.signIndex] === "#ffffff"
+                              ? "rgba(255,255,255,0.4)"
+                              : `${ZODIAC_HUES[natalChart.ascendant.signIndex]}55`,
+                            backgroundColor: ZODIAC_HUES[natalChart.ascendant.signIndex] === "#ffffff"
+                              ? "rgba(255,255,255,0.1)"
+                              : `${ZODIAC_HUES[natalChart.ascendant.signIndex]}15`,
+                          }}
+                        >
+                          <span className="text-zinc-400">Ascendant</span>
+                          <span style={{ color: ZODIAC_HUES[natalChart.ascendant.signIndex] === "#ffffff" ? "#e5e7eb" : ZODIAC_HUES[natalChart.ascendant.signIndex] }}>
+                            {natalChart.ascendant.signName} {natalChart.ascendant.signSymbol}
+                          </span>
+                        </div>
+                      )}
+                      {natalChart.sun && (
+                        <div
+                          className="flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs"
+                          style={{
+                            borderColor: ZODIAC_HUES[natalChart.sun.signIndex] === "#ffffff"
+                              ? "rgba(255,255,255,0.4)"
+                              : `${ZODIAC_HUES[natalChart.sun.signIndex]}55`,
+                            backgroundColor: ZODIAC_HUES[natalChart.sun.signIndex] === "#ffffff"
+                              ? "rgba(255,255,255,0.1)"
+                              : `${ZODIAC_HUES[natalChart.sun.signIndex]}15`,
+                          }}
+                        >
+                          <span className="text-zinc-400">Sol</span>
+                          <span style={{ color: ZODIAC_HUES[natalChart.sun.signIndex] === "#ffffff" ? "#e5e7eb" : ZODIAC_HUES[natalChart.sun.signIndex] }}>
+                            {natalChart.sun.signName} {natalChart.sun.signSymbol}
+                          </span>
+                        </div>
+                      )}
+                      {natalLuna && (
+                        <div
+                          className="flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs"
+                          style={{
+                            borderColor: ZODIAC_HUES[natalLuna.signIndex] === "#ffffff"
+                              ? "rgba(255,255,255,0.4)"
+                              : `${ZODIAC_HUES[natalLuna.signIndex]}55`,
+                            backgroundColor: ZODIAC_HUES[natalLuna.signIndex] === "#ffffff"
+                              ? "rgba(255,255,255,0.1)"
+                              : `${ZODIAC_HUES[natalLuna.signIndex]}15`,
+                          }}
+                        >
+                          <span className="text-zinc-400">Luna</span>
+                          <span style={{ color: ZODIAC_HUES[natalLuna.signIndex] === "#ffffff" ? "#e5e7eb" : ZODIAC_HUES[natalLuna.signIndex] }}>
+                            {natalLuna.signName} {natalLuna.signSymbol}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Neutral alignment placeholders when no Gaian Birth data yet */}
+                  {(!natalChart || (!natalChart.ascendant && !natalChart.sun && !natalLuna)) && (
+                    <div className="mt-3 flex flex-col gap-2 w-full">
+                      <div className="flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs" style={{ borderColor: "rgba(113,113,122,0.3)", backgroundColor: "rgba(113,113,122,0.1)" }}>
+                        <span className="text-zinc-500">Ascendant</span>
+                        <span className="text-zinc-600">Add Gaian Birth</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs" style={{ borderColor: "rgba(113,113,122,0.3)", backgroundColor: "rgba(113,113,122,0.1)" }}>
+                        <span className="text-zinc-500">Sol</span>
+                        <span className="text-zinc-600">Add Gaian Birth</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs" style={{ borderColor: "rgba(113,113,122,0.3)", backgroundColor: "rgba(113,113,122,0.1)" }}>
+                        <span className="text-zinc-500">Luna</span>
+                        <span className="text-zinc-600">Add Gaian Birth</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* RIGHT: Sign-in form */}
               <form className="space-y-4 max-w-full" onSubmit={(e) => e.preventDefault()}>
                 {/* Sign-in mode toggle */}
                 {!passkeySignedIn && (
@@ -6786,9 +7088,9 @@ export default function AUTClock() {
                       placeholder="123456789"
                       className="themed-input w-full rounded-lg px-3 py-2 font-mono text-lg tracking-[0.3em] shadow-sm"
                     />
-                    <span className="text-[11px] text-zinc-400 leading-relaxed">
-                      9 digits. Each digit colors one ring slice. Last two digits: 10 → white hue, 11 → crystalline
-                      diamond effect, 12 → rainbow spectrum.
+                    <span className="sr-only" aria-hidden="true">
+                      Each digit colors one ring slice. Last two digits: 10 carries white hue, 11 carries crystalline
+                      diamond effect, 12 carries rainbow spectrum.
                     </span>
                   </label>
                   <label className="flex flex-col gap-2 text-sm">
@@ -6803,45 +7105,177 @@ export default function AUTClock() {
                   </label>
                 </div>
 
-                <label className="flex flex-col gap-2 text-sm">
-                  <span className="text-xs uppercase tracking-[0.28em] text-zinc-400">Upload CES Photo</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleProfileFile}
-                    className="text-sm text-zinc-300 w-full max-w-full file:mr-3 file:rounded-md file:border file:border-white/15 file:bg-white/10 file:px-3 file:py-1 file:text-xs file:uppercase file:tracking-wide file:text-zinc-100"
-                  />
-                  <span className="text-[11px] text-zinc-400">
-                    Image is synced with your Vercel profile (base64). Clear to remove it from storage.
-                  </span>
-                </label>
-
+                {/* Session status + action buttons — inline right of passphrase */}
                 <div className="flex flex-wrap items-center gap-3">
-                  <div className="text-xs text-zinc-200">
-                    {profileSaving
-                      ? "Auto-saving to Vercel…"
-                      : profileLoading
-                      ? "Loading from Vercel…"
-                      : profileSavedAt
-                      ? `Saved ${new Date(profileSavedAt).toLocaleTimeString()}`
-                      : "Changes auto-save when name + 9-digit code are set."}
+                  <div className="flex items-center gap-2 text-xs">
+                    {passkeySignedIn ? (
+                      <span className="flex items-center gap-1.5 text-emerald-300">
+                        <span className="inline-block h-2 w-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/50" />
+                        Signed in
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1.5 text-amber-300">
+                        <span className="inline-block h-2 w-2 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50" />
+                        Ready to sign in
+                      </span>
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    className="rounded-full border border-white/20 px-3 py-2 text-xs text-zinc-200 transition hover:bg-white/10"
-                    onClick={() =>
-                      setCoreProfile((prev) => ({
-                        ...prev,
-                        photoData: undefined,
-                        photoName: undefined,
-                      }))
-                    }
-                    disabled={profileSaving}
-                  >
-                    Clear photo
-                  </button>
+
+                  {passkeySignedIn ? (
+                    <button
+                      type="button"
+                      className="rounded-full border border-rose-400/40 px-3 py-2 text-xs text-rose-200 transition hover:bg-rose-400/15 disabled:opacity-60"
+                      onClick={startPasskeySignOut}
+                      disabled={passkeyBusy}
+                    >
+                      {passkeyBusy ? "Signing out..." : "Sign out"}
+                    </button>
+                  ) : (
+                    <>
+                      {signInMode === "email" ? (
+                        <button
+                          type="button"
+                          className="themed-button rounded-full px-3 py-2 text-xs font-semibold uppercase tracking-wide disabled:opacity-60"
+                          onClick={startMagicLinkSignIn}
+                          disabled={magicLinkBusy}
+                        >
+                          {magicLinkBusy ? "Sending..." : "Send Magik Code"}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="themed-button rounded-full px-3 py-2 text-xs font-semibold uppercase tracking-wide disabled:opacity-60"
+                          onClick={startCesSignIn}
+                          disabled={cesSignInBusy}
+                        >
+                          {cesSignInBusy ? "Signing in..." : "Enter Co-Creation Space"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="text-xs text-zinc-400 underline-offset-2 hover:underline disabled:opacity-50"
+                        onClick={refreshSession}
+                        disabled={sessionRefreshing}
+                      >
+                        {sessionRefreshing ? "Checking..." : "Refresh session"}
+                      </button>
+                    </>
+                  )}
+                  {passkeyStatus ? (
+                    <div className="text-xs text-emerald-300">{passkeyStatus}</div>
+                  ) : null}
                 </div>
+
+                {/* Sync Profile button — syncs local C.E.S. profile to Heartlight AUTH */}
+                {passkeySignedIn && (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      className="themed-button rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide disabled:opacity-60"
+                      onClick={async () => {
+                        const cleanCode = normalizeSignatureCode(coreProfile.code);
+                        if (cleanCode.length !== 9) {
+                          setSyncStatus("A complete C.E.S. is required to sync.");
+                          return;
+                        }
+                        setSyncBusy(true);
+                        setSyncStatus("Syncing your full C.E.S. profile to Heartlight AUTH...");
+                        try {
+                          const res = await fetch(`https://auth.heartlightia.com/api/profile/${cleanCode}`, {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            credentials: "include",
+                            body: JSON.stringify({
+                              name: coreProfile.name,
+                              uiTheme,
+                              gaianBirth: solarReturnActiveProfile ? {
+                                birthYear: solarReturnActiveProfile.birthYear,
+                                birthMonth: solarReturnActiveProfile.birthMonth,
+                                birthDay: solarReturnActiveProfile.birthDay,
+                                birthHour: solarReturnActiveProfile.birthHour,
+                                birthMinute: solarReturnActiveProfile.birthMinute,
+                                birthLat: solarReturnActiveProfile.birthLat,
+                                birthLon: solarReturnActiveProfile.birthLon,
+                                birthPlaceLabel: solarReturnActiveProfile.birthPlaceLabel,
+                                birthTimezoneOffset: solarReturnActiveProfile.birthTimezoneOffset,
+                                birthTimezoneOffsetStandard: solarReturnActiveProfile.birthTimezoneOffsetStandard,
+                                birthTimeAccurateDST: solarReturnActiveProfile.birthTimeAccurateDST,
+                                birthTimezoneLabel: solarReturnActiveProfile.birthTimezoneLabel,
+                              } : undefined,
+                            }),
+                          });
+                          const data = await res.json().catch(() => ({ error: "Unknown error" }));
+                          if (res.ok && data.success) {
+                            setSyncStatus("Full C.E.S. profile synced to Heartlight AUTH. Your name, Gaian Birth, and UI theme flow across all Heartlightia realms.");
+                          } else {
+                            setSyncStatus(data.error || "Could not sync profile. Please try again.");
+                          }
+                        } catch {
+                          setSyncStatus("Could not reach the Heartlightia auth service.");
+                        } finally {
+                          setSyncBusy(false);
+                        }
+                      }}
+                      disabled={syncBusy}
+                    >
+                      {syncBusy ? "Syncing..." : "Sync Profile"}
+                    </button>
+                    <div className="text-xs text-zinc-200">
+                      {profileSaving
+                        ? "Auto-saving locally…"
+                        : profileLoading
+                        ? "Loading profile…"
+                        : profileSavedAt
+                        ? `Saved ${new Date(profileSavedAt).toLocaleTimeString()}`
+                        : "Changes auto-save when name and code are set."}
+                    </div>
+                  </div>
+                )}
                 </>
+                )}
+
+                {/* Update Name & C.E.S. Number — changeable while hidden encrypted number remains */}
+                {passkeySignedIn && (
+                  <div className="mt-2 rounded-lg border border-violet-400/20 bg-violet-400/5 p-4 space-y-3">
+                    <div className="text-xs uppercase tracking-[0.28em] text-violet-300">Update Name & C.E.S. Number</div>
+                    <p className="text-xs text-zinc-300 leading-relaxed">
+                      Your encrypted C.E.S. remains hidden and protected. You may update your name and main C.E.S. number here, and the original encrypted signature stays preserved. Use the Sync Profile button above to flow these changes across all Heartlightia realms.
+                    </p>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        value={coreProfile.name}
+                        onChange={(event) =>
+                          setCoreProfile((prev) => ({
+                            ...prev,
+                            name: event.target.value,
+                          }))
+                        }
+                        placeholder="Your updated name"
+                        className="themed-input w-full rounded-lg px-3 py-2 text-base shadow-sm"
+                      />
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={9}
+                        value={coreProfile.code}
+                        onChange={(event) =>
+                          setCoreProfile((prev) => ({
+                            ...prev,
+                            code: normalizeSignatureCode(event.target.value),
+                          }))
+                        }
+                        placeholder="New C.E.S. number"
+                        className="themed-input w-full rounded-lg px-3 py-2 font-mono text-lg tracking-[0.3em] shadow-sm"
+                      />
+                    </div>
+                    {coreProfile.hiddenCes && (
+                      <div className="text-[11px] text-zinc-500">
+                        Hidden encrypted signature: preserved ✓
+                      </div>
+                    )}
+                  </div>
                 )}
 
                 {/* Email Magik Link sign-in fields */}
@@ -6863,74 +7297,46 @@ export default function AUTClock() {
                         }}
                       />
                       <span className="text-[11px] text-zinc-400 leading-relaxed">
-                        A sacred doorway will be sent to your email. Click the link to sign in across all Heartlightia realms.
+                        A 6-digit Magik code will be sent to your email. Enter the code to sign in across all Heartlightia realms.
                       </span>
                     </label>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center gap-3">
-                  {/* Session status indicator */}
-                  <div className="flex items-center gap-2 text-xs">
-                    {passkeySignedIn ? (
-                      <span className="flex items-center gap-1.5 text-emerald-300">
-                        <span className="inline-block h-2 w-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/50" />
-                        Signed in
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-1.5 text-amber-300">
-                        <span className="inline-block h-2 w-2 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50" />
-                        Not signed in
-                      </span>
+                    {awaitingMagicCode && (
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          maxLength={6}
+                          value={magicLinkCode}
+                          onChange={(event) => setMagicLinkCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                          placeholder="6-digit Magik code"
+                          className="themed-input w-full rounded-lg px-3 py-2 font-mono text-lg tracking-[0.3em] shadow-sm"
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") {
+                              event.preventDefault();
+                              verifyMagicLinkCode();
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="themed-button whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide disabled:opacity-60"
+                          onClick={verifyMagicLinkCode}
+                          disabled={magicLinkCodeBusy}
+                        >
+                          {magicLinkCodeBusy ? "Verifying..." : "Verify Code"}
+                        </button>
+                      </div>
+                    )}
+                    {magicLinkLocked && (
+                      <div className="text-[11px] text-rose-300 leading-relaxed">
+                        Security lock active after 5 failed attempts. A security alert has been sent to the admin. Please contact{" "}
+                        <a href="mailto:contact@morphoenix.org" className="underline">contact@morphoenix.org</a>
+                        {" "}for assistance.
+                      </div>
                     )}
                   </div>
-
-                  {/* Sign out: always available when signed in */}
-                  {passkeySignedIn ? (
-                    <button
-                      type="button"
-                      className="rounded-full border border-rose-400/40 px-3 py-2 text-xs text-rose-200 transition hover:bg-rose-400/15 disabled:opacity-60"
-                      onClick={startPasskeySignOut}
-                      disabled={passkeyBusy}
-                    >
-                      {passkeyBusy ? "Signing out…" : "Sign out"}
-                    </button>
-                  ) : (
-                    <>
-                      {signInMode === "email" ? (
-                        <button
-                          type="button"
-                          className="themed-button rounded-full px-3 py-2 text-xs font-semibold uppercase tracking-wide disabled:opacity-60"
-                          onClick={startMagicLinkSignIn}
-                          disabled={magicLinkBusy}
-                        >
-                          {magicLinkBusy ? "Sending…" : "Send Magik Link"}
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="themed-button rounded-full px-3 py-2 text-xs font-semibold uppercase tracking-wide disabled:opacity-60"
-                          onClick={startCesSignIn}
-                          disabled={cesSignInBusy}
-                        >
-                          {cesSignInBusy ? "Signing in…" : "Enter Co-Creation Space"}
-                        </button>
-                      )}
-                      {/* Refresh session: helpful when signed in elsewhere but not detected here */}
-                      <button
-                        type="button"
-                        className="text-xs text-zinc-400 underline-offset-2 hover:underline disabled:opacity-50"
-                        onClick={refreshSession}
-                        disabled={sessionRefreshing}
-                      >
-                        {sessionRefreshing ? "Checking…" : "Refresh session"}
-                      </button>
-                    </>
-                  )}
-                  {passkeyStatus ? (
-                    <div className="text-xs text-emerald-300">{passkeyStatus}</div>
-                  ) : null}
-                </div>
+                )}
 
                 {/* CES Binding prompt — shown when signed in via email but no CES linked */}
                 {needsCesBinding && (
@@ -7001,7 +7407,7 @@ export default function AUTClock() {
                       onClick={startEmailLinking}
                       disabled={emailLinkBusy}
                     >
-                      {emailLinkBusy ? "Sending…" : "Send Verification Email"}
+                      {emailLinkBusy ? "Sending..." : "Send Verification Code"}
                     </button>
                   </div>
                 )}
@@ -7035,9 +7441,40 @@ export default function AUTClock() {
                         onClick={startInterconnectEmail}
                         disabled={interconnectBusy}
                       >
-                        {interconnectBusy ? "Sending..." : "Send Confirmation"}
+                        {interconnectBusy ? "Sending..." : "Send Confirmation Code"}
                       </button>
                     </div>
+                    {awaitingEmailCode && (
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          maxLength={6}
+                          value={emailConfirmCode}
+                          onChange={(event) => setEmailConfirmCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                          placeholder="6-digit code"
+                          className="themed-input w-full rounded-lg px-3 py-2 font-mono text-lg tracking-[0.3em] shadow-sm"
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") {
+                              event.preventDefault();
+                              confirmEmailCode();
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="themed-button whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide disabled:opacity-60"
+                          onClick={confirmEmailCode}
+                          disabled={emailConfirmBusy}
+                        >
+                          {emailConfirmBusy ? "Verifying..." : "Confirm Code"}
+                        </button>
+                      </div>
+                    )}
+                    {emailConfirmStatus ? (
+                      <div className="text-xs text-amber-300">{emailConfirmStatus}</div>
+                    ) : null}
                     {interconnectStatus ? (
                       <div className="text-xs text-emerald-300">{interconnectStatus}</div>
                     ) : null}
@@ -7077,56 +7514,6 @@ export default function AUTClock() {
 
                 {profileError ? <div className="text-xs text-rose-300">{profileError}</div> : null}
               </form>
-
-              <div className="w-full max-w-[420px] mx-auto rounded-2xl border border-white/10 bg-white/5 p-4 shadow-inner shadow-white/10">
-                <div className="flex flex-col items-center gap-3 text-center">
-                  <div className="relative inline-flex items-center justify-center" style={signatureRingStyle}>
-                    <div className="relative h-36 w-36 rounded-full overflow-hidden border border-white/10 bg-gradient-to-br from-zinc-900 via-zinc-800 to-zinc-900 shadow-inner">
-                      {profileImageSrc ? (
-                        <img
-                          src={profileImageSrc}
-                          alt="Profile"
-                          className="h-full w-full object-cover"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center text-3xl text-zinc-500">
-                          {coreProfile.name ? coreProfile.name[0]?.toUpperCase() : "✧"}
-                        </div>
-                      )}
-                      {signatureDetails.special === "diamond" ? (
-                        <div
-                          className="pointer-events-none absolute inset-0 rounded-full mix-blend-screen opacity-80"
-                          style={{
-                            background:
-                              "repeating-conic-gradient(from 0deg, rgba(255,255,255,0.6) 0deg 10deg, rgba(255,255,255,0.05) 10deg 20deg)",
-                          }}
-                        />
-                      ) : null}
-                      {signatureDetails.special === "rainbow" ? (
-                        <div
-                          className="pointer-events-none absolute inset-[6%] rounded-full mix-blend-screen opacity-75 blur-[0.6px]"
-                          style={{ background: CORE_SPECIAL_GRADIENT }}
-                        />
-                      ) : null}
-                    </div>
-                  </div>
-                  <div className="text-lg font-semibold">{coreProfile.name || "Unnamed Traveller"}</div>
-                  <div className="text-sm text-zinc-300">
-                    Core Code:{" "}
-                    <span className="font-mono tracking-[0.28em]">{formatSignatureDisplay(signatureDetails.sanitized)}</span>
-                  </div>
-                  <div className="text-xs text-zinc-400">
-                    {signatureDetails.special
-                      ? signatureDetails.special === "white"
-                        ? "Last two digits → 10 (White hue highlight)"
-                        : signatureDetails.special === "diamond"
-                        ? "Last two digits → 11 (Crystalline overlay)"
-                        : "Last two digits → 12 (Full-spectrum rainbow)"
-                      : "Each digit paints one ninth of the ring."}
-                  </div>
-                </div>
-              </div>
             </div>
           </section>
         )}
@@ -7501,12 +7888,12 @@ export default function AUTClock() {
                       {samhainGlowIntensity > 0 && (
                         <radialGradient id="samhainGlowLuna" cx="0" cy="0" r={RING_OUTER_RADIUS + 40} gradientUnits="userSpaceOnUse">
                           <stop offset="0%" stopColor="#d946ef" stopOpacity={1.0 * samhainGlowIntensity}>
-                            <animate attributeName="stopColor" values="#d946ef;#8b5cf6;#7dd3fc;#d946ef" dur="8s" repeatCount="indefinite" />
+                            <animate attributeName="stopColor" values="#d946ef;#8b5cf6;#ffffff;#d946ef" dur="8s" repeatCount="indefinite" />
                           </stop>
                           <stop offset="35%" stopColor="#8b5cf6" stopOpacity={0.7 * samhainGlowIntensity}>
-                            <animate attributeName="stopColor" values="#8b5cf6;#7dd3fc;#d946ef;#8b5cf6" dur="8s" repeatCount="indefinite" />
+                            <animate attributeName="stopColor" values="#8b5cf6;#ffffff;#d946ef;#8b5cf6" dur="8s" repeatCount="indefinite" />
                           </stop>
-                          <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0" />
+                          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
                         </radialGradient>
                       )}
                     </defs>
@@ -7806,7 +8193,7 @@ export default function AUTClock() {
 
               <div className="flex justify-center">
                 <div className={`relative aspect-square w-full ${solDialSizeClass}`}>
-                  {/* Toggle overlay — positioned at Ray Key bottom center */}
+                  {/* Toggle overlay — positioned at center */}
                   <div className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
                     <button
                       type="button"
@@ -7835,12 +8222,12 @@ export default function AUTClock() {
                       {samhainGlowIntensity > 0 && (
                         <radialGradient id="samhainGlowSol" cx="0" cy="0" r={RING_OUTER_RADIUS + 40} gradientUnits="userSpaceOnUse">
                           <stop offset="0%" stopColor="#d946ef" stopOpacity={1.0 * samhainGlowIntensity}>
-                            <animate attributeName="stopColor" values="#d946ef;#8b5cf6;#7dd3fc;#d946ef" dur="8s" repeatCount="indefinite" />
+                            <animate attributeName="stopColor" values="#d946ef;#8b5cf6;#ffffff;#d946ef" dur="8s" repeatCount="indefinite" />
                           </stop>
                           <stop offset="35%" stopColor="#8b5cf6" stopOpacity={0.7 * samhainGlowIntensity}>
-                            <animate attributeName="stopColor" values="#8b5cf6;#7dd3fc;#d946ef;#8b5cf6" dur="8s" repeatCount="indefinite" />
+                            <animate attributeName="stopColor" values="#8b5cf6;#ffffff;#d946ef;#8b5cf6" dur="8s" repeatCount="indefinite" />
                           </stop>
-                          <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0" />
+                          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
                         </radialGradient>
                       )}
                     </defs>

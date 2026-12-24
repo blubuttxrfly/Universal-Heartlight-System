@@ -29,7 +29,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const deviceId = (body?.deviceId ?? "").toString().trim();
 
     if (!/^\d{9}$/.test(ces)) {
-      res.status(400).json({ error: "A valid 9-digit CES is required" });
+      res.status(400).json({ error: "A valid CES is required" });
       return;
     }
 
