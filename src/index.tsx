@@ -191,6 +191,7 @@ type CommunityPost = {
   photoName?: string;
   imageData?: string;
   imageName?: string;
+  youtubeUrl?: string;
 };
 
 const MAX_POST_IMAGE_BYTES = 2_000_000; // ≈2 MB guardrail for attached images
@@ -3775,7 +3776,7 @@ export default function AUTClock() {
   const [posts, setPosts] = useState<CommunityPost[]>(() => {
     return [];
   });
-  const [draftPost, setDraftPost] = useState<{ message: string; imageData?: string; imageName?: string }>({
+  const [draftPost, setDraftPost] = useState<{ message: string; imageData?: string; imageName?: string; youtubeUrl?: string }>({
     message: "",
   });
   const [postImageError, setPostImageError] = useState<string | null>(null);
@@ -3799,6 +3800,7 @@ export default function AUTClock() {
   const panelSelectId = useId();
   const themeSelectId = useId();
   const messageInputId = useId();
+  const youtubeInputId = useId();
   const _isRetroTheme = uiTheme === "retro";
   void _isRetroTheme; // suppress unused warning; referenced in sibling panels via closure scope
   const atmosphere = useAtmosphereSnapshot(coords);
@@ -6147,6 +6149,7 @@ export default function AUTClock() {
             photoName: coreProfile.photoName ?? "",
             imageData: draftPost.imageData ?? "",
             imageName: draftPost.imageName ?? "",
+            youtubeUrl: draftPost.youtubeUrl ?? "",
           }),
         });
         if (res.status === 401) {
@@ -6160,14 +6163,14 @@ export default function AUTClock() {
           throw new Error(errData?.error || `Post failed (${res.status})`);
         }
         await refreshCommunity();
-        setDraftPost({ message: "", imageData: "", imageName: "" });
+        setDraftPost({ message: "", imageData: "", imageName: "", youtubeUrl: "" });
       } catch (err) {
         setCommunityError(err instanceof Error ? err.message : "Could not post message.");
       } finally {
         setCommunityLoading(false);
       }
     },
-    [draftPost.imageData, draftPost.imageName, draftPost.message, coreProfile.code, coreProfile.name, passkeySignedIn, refreshCommunity]
+    [draftPost.imageData, draftPost.imageName, draftPost.message, draftPost.youtubeUrl, coreProfile.code, coreProfile.name, passkeySignedIn, refreshCommunity]
   );
 
   useEffect(() => {
@@ -6180,21 +6183,6 @@ export default function AUTClock() {
       }
     }
   }, [coreProfile.code, coreProfile.name, communityError]);
-
-  const handleProfileFile = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = typeof reader.result === "string" ? reader.result : undefined;
-      setCoreProfile((prev) => ({
-        ...prev,
-        photoData: dataUrl,
-        photoName: file.name,
-      }));
-    };
-    reader.readAsDataURL(file);
-  }, []);
 
   const handlePostImageFile = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -7663,6 +7651,23 @@ export default function AUTClock() {
                   )}
                 </div>
 
+                {/* YouTube link input */}
+                <div className="flex flex-col gap-1">
+                  <label htmlFor={youtubeInputId} className="text-xs uppercase tracking-[0.28em] text-zinc-400">
+                    YouTube Link (optional)
+                  </label>
+                  <input
+                    id={youtubeInputId}
+                    type="url"
+                    value={draftPost.youtubeUrl ?? ""}
+                    onChange={(event) =>
+                      setDraftPost((prev) => ({ ...prev, youtubeUrl: event.target.value }))
+                    }
+                    placeholder="https://youtube.com/watch?v=… or https://youtu.be/…"
+                    className="themed-input w-full rounded-lg px-3 py-2 text-sm shadow-sm"
+                  />
+                </div>
+
                 {communityLoading || communityError ? (
                   <div className={`text-xs ${communityError ? "text-rose-300" : "text-zinc-400"}`}>
                     {communityLoading ? "Posting…" : communityError}
@@ -7696,6 +7701,19 @@ export default function AUTClock() {
                       const postInitial = post.name?.trim()?.[0]?.toUpperCase() ?? "✧";
                       const attachedImage =
                         typeof post.imageData === "string" && post.imageData.length > 0 ? post.imageData : null;
+                      const postYouTubeId = (() => {
+                        const url = post.youtubeUrl;
+                        if (!url || typeof url !== "string") return null;
+                        const trimmed = url.trim();
+                        if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+                        const short = trimmed.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
+                        if (short) return short[1];
+                        const embed = trimmed.match(/youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/);
+                        if (embed) return embed[1];
+                        const watch = trimmed.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
+                        if (watch) return watch[1];
+                        return null;
+                      })();
                       return (
                         <article
                           key={post.id}
@@ -7739,6 +7757,20 @@ export default function AUTClock() {
                                     className="w-full max-h-80 object-cover"
                                     loading="lazy"
                                   />
+                                </div>
+                              ) : null}
+                              {postYouTubeId ? (
+                                <div className="overflow-hidden rounded-xl border border-white/10 bg-black/40">
+                                  <div className="relative aspect-video w-full">
+                                    <iframe
+                                      src={`https://www.youtube.com/embed/${postYouTubeId}`}
+                                      title={`Video from ${post.name || "community member"}`}
+                                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                      allowFullScreen
+                                      className="absolute inset-0 h-full w-full"
+                                      loading="lazy"
+                                    />
+                                  </div>
                                 </div>
                               ) : null}
                               {post.code ? (
