@@ -22,6 +22,8 @@ export type SolarReturnProfile = {
   birthLat: number;
   birthLon: number;
   birthPlaceLabel: string;
+  /** Epoch ms when this Gaian Birth was first entered. Older profiles may lack it. */
+  createdAt?: number;
 };
 
 export type SolarReturnStore = {
@@ -148,6 +150,8 @@ function writeStore(store: SolarReturnStore) {
 export function useSolarReturn(): {
   profiles: SolarReturnProfile[];
   activeProfile: SolarReturnProfile | null;
+  /** The first Gaian Birth ever entered (oldest createdAt; legacy profiles without createdAt count as oldest). */
+  firstEnteredProfile: SolarReturnProfile | null;
   activeId: string | null;
   setActiveId: (id: string | null) => void;
   addProfile: (p: Omit<SolarReturnProfile, "id">) => void;
@@ -171,7 +175,7 @@ export function useSolarReturn(): {
 
   const addProfile = useCallback(
     (p: Omit<SolarReturnProfile, "id">) => {
-      const profile: SolarReturnProfile = { ...p, id: generateId() };
+      const profile: SolarReturnProfile = { ...p, id: generateId(), createdAt: Date.now() };
       const next: SolarReturnStore = {
         ...store,
         profiles: [...store.profiles, profile],
@@ -233,9 +237,20 @@ export function useSolarReturn(): {
   const activeProfile =
     store.profiles.find((p) => p.id === store.activeId) ?? store.profiles[0] ?? null;
 
+  // First entered Gaian Birth: legacy profiles (no createdAt) are older than any stamped one,
+  // and among stamped profiles the earliest timestamp wins regardless of list order.
+  const legacyProfiles = store.profiles.filter((p) => p.createdAt == null);
+  const firstEnteredProfile =
+    legacyProfiles[0] ??
+    store.profiles.reduce<SolarReturnProfile | null>(
+      (oldest, p) => (oldest == null || (p.createdAt ?? 0) < (oldest.createdAt ?? 0) ? p : oldest),
+      null
+    );
+
   return {
     profiles: store.profiles,
     activeProfile,
+    firstEnteredProfile,
     activeId: store.activeId,
     setActiveId,
     addProfile,
