@@ -3575,26 +3575,28 @@ export default function AUTClock() {
   const { coords, status, setCoords, handleRecenter } = useGeolocation(fallback);
   const { placeLabel, placeStatus } = useReverseGeocode(coords, status, FALLBACK_PLACE_LABEL);
   // Solar Return profiles (shared with Ray Astrology page)
-  const { activeProfile: solarReturnActiveProfile } = useSolarReturn();
+  const { activeProfile: solarReturnActiveProfile, firstEnteredProfile } = useSolarReturn();
 
   // Natal chart computation for alignment display (Sol, Luna, Ascendant)
+  // Anchored to the FIRST ENTERED Gaian Birth in Ray Astrology, so the C.E.S. profile's
+  // Ascendant / Sol / Luna alignments always mirror that first-entered birth.
   const natalChart = useMemo(() => {
-    if (!solarReturnActiveProfile || solarReturnActiveProfile.birthYear == null || solarReturnActiveProfile.birthHour == null) return null;
+    if (!firstEnteredProfile || firstEnteredProfile.birthYear == null || firstEnteredProfile.birthHour == null) return null;
     try {
       return buildNatalChart(
-        solarReturnActiveProfile.birthMonth,
-        solarReturnActiveProfile.birthDay,
-        solarReturnActiveProfile.birthYear,
-        solarReturnActiveProfile.birthHour,
-        solarReturnActiveProfile.birthMinute ?? 0,
-        solarReturnActiveProfile.birthLat,
-        solarReturnActiveProfile.birthLon,
-        solarReturnActiveProfile.birthTimezoneOffset ?? 0
+        firstEnteredProfile.birthMonth,
+        firstEnteredProfile.birthDay,
+        firstEnteredProfile.birthYear,
+        firstEnteredProfile.birthHour,
+        firstEnteredProfile.birthMinute ?? 0,
+        firstEnteredProfile.birthLat,
+        firstEnteredProfile.birthLon,
+        firstEnteredProfile.birthTimezoneOffset ?? 0
       );
     } catch {
       return null;
     }
-  }, [solarReturnActiveProfile]);
+  }, [firstEnteredProfile]);
 
   // Luna placement from natal chart planets
   const natalLuna = natalChart?.planets.find((p) => p.body === "Moon")?.placement ?? null;
@@ -5852,8 +5854,8 @@ export default function AUTClock() {
 
   /* ── Manual sync: Gaian Birth data to central Redis ── */
   const syncGaianBirthToRedis = useCallback(async () => {
-    if (!solarReturnActiveProfile) {
-      setSyncStatus("Select a Gaian Birth profile to sync first.");
+    if (!firstEnteredProfile) {
+      setSyncStatus("Enter your first Gaian Birth profile to sync first.");
       return;
     }
     const cleanCode = normalizeSignatureCode(coreProfile.code);
@@ -5864,7 +5866,7 @@ export default function AUTClock() {
     setSyncBusy(true);
     setSyncStatus("Syncing Gaian Birth to your interconnected profile...");
     try {
-      const p = solarReturnActiveProfile;
+      const p = firstEnteredProfile;
       const res = await fetch(`https://auth.heartlightia.com/api/profile/${cleanCode}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -5897,7 +5899,7 @@ export default function AUTClock() {
     } finally {
       setSyncBusy(false);
     }
-  }, [coreProfile.code, solarReturnActiveProfile]);
+  }, [coreProfile.code, firstEnteredProfile]);
 
   /* ── Manual sync: UI theme to central Redis ── */
   const syncUiThemeToRedis = useCallback(async () => {
@@ -7176,19 +7178,19 @@ export default function AUTClock() {
                             body: JSON.stringify({
                               name: coreProfile.name,
                               uiTheme,
-                              gaianBirth: solarReturnActiveProfile ? {
-                                birthYear: solarReturnActiveProfile.birthYear,
-                                birthMonth: solarReturnActiveProfile.birthMonth,
-                                birthDay: solarReturnActiveProfile.birthDay,
-                                birthHour: solarReturnActiveProfile.birthHour,
-                                birthMinute: solarReturnActiveProfile.birthMinute,
-                                birthLat: solarReturnActiveProfile.birthLat,
-                                birthLon: solarReturnActiveProfile.birthLon,
-                                birthPlaceLabel: solarReturnActiveProfile.birthPlaceLabel,
-                                birthTimezoneOffset: solarReturnActiveProfile.birthTimezoneOffset,
-                                birthTimezoneOffsetStandard: solarReturnActiveProfile.birthTimezoneOffsetStandard,
-                                birthTimeAccurateDST: solarReturnActiveProfile.birthTimeAccurateDST,
-                                birthTimezoneLabel: solarReturnActiveProfile.birthTimezoneLabel,
+                              gaianBirth: firstEnteredProfile ? {
+                                birthYear: firstEnteredProfile.birthYear,
+                                birthMonth: firstEnteredProfile.birthMonth,
+                                birthDay: firstEnteredProfile.birthDay,
+                                birthHour: firstEnteredProfile.birthHour,
+                                birthMinute: firstEnteredProfile.birthMinute,
+                                birthLat: firstEnteredProfile.birthLat,
+                                birthLon: firstEnteredProfile.birthLon,
+                                birthPlaceLabel: firstEnteredProfile.birthPlaceLabel,
+                                birthTimezoneOffset: firstEnteredProfile.birthTimezoneOffset,
+                                birthTimezoneOffsetStandard: firstEnteredProfile.birthTimezoneOffsetStandard,
+                                birthTimeAccurateDST: firstEnteredProfile.birthTimeAccurateDST,
+                                birthTimezoneLabel: firstEnteredProfile.birthTimezoneLabel,
                               } : undefined,
                             }),
                           });
