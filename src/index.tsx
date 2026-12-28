@@ -891,6 +891,28 @@ function splitRayLabel(name: string): string[] {
   return lines;
 }
 
+// ── Omni Carbon Ray visual styling ──────────────────────────────────────
+// The Carbon Ray is the text (inner letterform, dark fill).
+// The Omni Ray is the outline, the space it moves in, the white glow
+// boundary that ascends outward around the text.
+// When the Ray name is "Omni", apply the Carbon Ray inner fill with
+// Omni Ray white glow outline. Data and display name stay as "Omni".
+function isOmniCarbonRay(name: string): boolean {
+  return name === "Omni";
+}
+
+function omniCarbonHtmlStyle(color: string): React.CSSProperties {
+  if (isOmniCarbonRay(color) || color === "#fafafa" || color === "#ffffff") {
+    // Carbon Ray inner text (dark) with Omni Ray white glow outline
+    return {
+      color: "#1a1a2e",
+      textShadow:
+        "-0.5px -0.5px 0 #fafafa, 0.5px -0.5px 0 #fafafa, -0.5px 0.5px 0 #fafafa, 0.5px 0.5px 0 #fafafa, 0 0 4px rgba(255,255,255,0.6), 0 0 8px rgba(255,255,255,0.3)",
+    };
+  }
+  return { color };
+}
+
 type LarbOrbKind = "head" | "eye" | "aura";
 
 type LarbOrbState = {
@@ -7883,7 +7905,7 @@ export default function AUTClock() {
                   <div className="text-[10px] text-zinc-400">
                     Luna's journey through the Ray alignments
                   </div>
-                  <div className="text-lg font-semibold" style={{ color: lunaActiveRay.color }}>
+                  <div className="text-lg font-semibold" style={isOmniCarbonRay(lunaActiveRay.name) ? omniCarbonHtmlStyle(lunaActiveRay.color) : { color: lunaActiveRay.color }}>
                     {lunaActiveRay.sign} {lunaActiveRay.symbol} {lunaActiveRay.name} Ray
                   </div>
                   <div className="text-sm text-zinc-300">
@@ -8118,7 +8140,7 @@ export default function AUTClock() {
                   <div className="flex items-center gap-3">
                     <span className="text-3xl">{lunaMoonRayInfo.zodiacSymbol}</span>
                     <div>
-                      <div className="text-lg font-semibold" style={{ color: lunaMoonRayInfo.color }}>
+                      <div className="text-lg font-semibold" style={isOmniCarbonRay(lunaMoonRayInfo.name) ? omniCarbonHtmlStyle(lunaMoonRayInfo.color) : { color: lunaMoonRayInfo.color }}>
                         {lunaMoonRayInfo.zodiacSign} {lunaMoonRayInfo.name} Ray
                       </div>
                       <div className="text-sm text-zinc-300">
@@ -8211,12 +8233,12 @@ export default function AUTClock() {
                     Sol's revolution through the Ray alignments
                   </div>
                   {solZodiacPlacement && (
-                    <div className="text-lg font-semibold" style={{ color: solZodiacPlacement.color }}>
+                    <div className="text-lg font-semibold" style={isOmniCarbonRay(solZodiacPlacement.name) ? omniCarbonHtmlStyle(solZodiacPlacement.color) : { color: solZodiacPlacement.color }}>
                       {solZodiacPlacement.zodiacSign} {solZodiacPlacement.zodiacSymbol} {solZodiacPlacement.name} Ray
                     </div>
                   )}
-                  <div className="text-lg font-semibold" style={{ color: activeRay.color }}>
-                    Active Cycle: <span className="underline decoration-dotted">{activeRay.name}</span>
+                  <div className="text-lg font-semibold" style={isOmniCarbonRay(activeRay.name) ? omniCarbonHtmlStyle(activeRay.color) : { color: activeRay.color }}>
+                    Active Cycle: <span className="underline decoration-dotted">{activeRay.name} Ray</span>
                   </div>
                   <div className="text-[10px] uppercase tracking-wide text-zinc-400">
                     Sol UHT <span className="text-sm text-zinc-300 tabular-nums">{smoothClock}</span>
@@ -8465,7 +8487,7 @@ export default function AUTClock() {
                   <div className="flex items-center gap-3">
                     <span className="text-3xl">{solZodiacPlacement.zodiacSymbol}</span>
                     <div>
-                      <div className="text-lg font-semibold" style={{ color: solZodiacPlacement.color }}>
+                      <div className="text-lg font-semibold" style={isOmniCarbonRay(solZodiacPlacement.name) ? omniCarbonHtmlStyle(solZodiacPlacement.color) : { color: solZodiacPlacement.color }}>
                         {solZodiacPlacement.zodiacSign} {solZodiacPlacement.name} Ray
                       </div>
                       <div className="text-sm text-zinc-300">
@@ -8492,8 +8514,8 @@ export default function AUTClock() {
                     style={{ backgroundColor: activeRay.color }}
                   />
                   <div className="space-y-1 w-full">
-                    <div className="text-base font-semibold text-zinc-50">
-                      Active Cycle: {activeRay.name}
+                    <div className="text-base font-semibold" style={isOmniCarbonRay(activeRay.name) ? omniCarbonHtmlStyle(activeRay.color) : { color: activeRay.color }}>
+                      Active Cycle: {activeRay.name} Ray
                     </div>
                     <div className="flex items-baseline gap-3">
                       <span className="text-[10px] uppercase tracking-wide text-zinc-400">Sol UHT</span>
@@ -9017,7 +9039,7 @@ export default function AUTClock() {
               <div className="flex items-center gap-3">
                 <span className="text-3xl">{lunaMoonRayInfo.zodiacSymbol}</span>
                 <div>
-                  <div className="text-lg font-semibold" style={{ color: lunaMoonRayInfo.color }}>
+                  <div className="text-lg font-semibold" style={isOmniCarbonRay(lunaMoonRayInfo.name) ? omniCarbonHtmlStyle(lunaMoonRayInfo.color) : { color: lunaMoonRayInfo.color }}>
                     {lunaMoonRayInfo.zodiacSign} {lunaMoonRayInfo.name} Ray
                   </div>
                   <div className="text-sm text-zinc-300">
