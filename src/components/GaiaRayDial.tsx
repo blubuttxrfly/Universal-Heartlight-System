@@ -416,11 +416,10 @@ export default function GaiaRayDial({ lat, lon, sunriseDate, sunsetDate, now, or
             >
               <image
                 href="/ray-key.png"
-                x="-669.3"
+                x="-744.5"
                 y="-1766"
                 width="1414"
                 height="2000"
-                transform="scale(-1,1)"
                 opacity="0.92"
               />
             </g>

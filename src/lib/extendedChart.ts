@@ -311,8 +311,10 @@ export function buildChart(date: Date, lat: number, lon: number): ExtendedChartD
   zenithLon = wrapAngle(zenithLon);
 
   // Compute planet placements for the chart moment
+  // Sol is included so it appears as an occupant in the 12 Ray Homes.
   const time = Astronomy.MakeTime(date);
   const planetBodies = [
+    Astronomy.Body.Sun,
     Astronomy.Body.Moon,
     Astronomy.Body.Mercury,
     Astronomy.Body.Venus,

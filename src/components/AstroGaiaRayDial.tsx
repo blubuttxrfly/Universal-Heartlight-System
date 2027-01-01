@@ -312,7 +312,7 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
                     ? "Heartlight mode compass"
                     : "Polaris Zenith mode compass"
                 }
-                className={`h-6 w-6 object-contain transition-transform duration-300 sm:h-8 sm:w-8 ${
+                className={`h-6 w-6 object-contain transition-transform duration-300 sm:h-8 sm:w-8 -scale-x-100 ${
                   orientation === "zenith" ? "rotate-45" : "rotate-0"
                 }`}
               />
@@ -543,7 +543,6 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
                 y="-1766"
                 width="1414"
                 height="2000"
-                transform="scale(-1,1)"
                 opacity="0.92"
               />
             </g>

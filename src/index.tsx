@@ -5319,9 +5319,19 @@ export default function AUTClock() {
     : COLIGNY_MONTHS;
   const ringSectorCount = ringMonths.length;
 
-  const colignyMonthIndex = heartlightColignyMonth
-    ? ringMonths.findIndex((m) => m.name === heartlightColignyMonth.name)
-    : ringMonths.findIndex((m) => m.name === lunaSolSeason.currentMonth.name);
+  const colignyMonthIndex = useMemo(() => {
+  const candidates = [
+    heartlightColignyMonth?.name,      // Heartlight Alignment anchor — kept
+    lunation?.month.name,              // live lunation (sovereign flow)
+    lunaSolSeason.currentMonth.name,   // last resort
+  ].filter(Boolean) as string[];
+  for (const name of candidates) {
+    const idx = ringMonths.findIndex((m) => m.name === name);
+    if (idx >= 0) return idx;
+  }
+  return 0;
+}, [heartlightColignyMonth, lunation, lunaSolSeason, ringMonths]);
+
 
   // Days remaining in this zodiac sector (approximate based on Moon's orbital speed).
   // Moon moves ~13.2°/day, so 30° takes ~2.27 days.
@@ -5415,7 +5425,7 @@ export default function AUTClock() {
     const idx = colignyMonthIndex >= 0 ? colignyMonthIndex : 0;
     const sectorAngle = 360 / ringSectorCount;
     return (idx - 1 + progress) * sectorAngle;
-  }, [dialOrientation, lunation, colignyMonthIndex, ringSectorCount]);
+  }, [lunation, colignyMonthIndex, ringSectorCount]);
   // Conic-gradient ring path data for Luna dial: 360 thin wedges rendered as separate paths.
   const lunaConicWedges = useMemo(() => {
     const slices = 360;
@@ -7900,7 +7910,7 @@ export default function AUTClock() {
                     <img
                       src="/ray-dial-compass-toggle.png"
                       alt={dialOrientation === "heartlight" ? "Heartlight mode compass" : "Zenith mode compass"}
-                      className={`h-6 w-6 object-contain transition-transform duration-300 sm:h-8 sm:w-8 ${dialOrientation === "zenith" ? "rotate-45" : "rotate-0"}`}
+                      className={`h-6 w-6 object-contain transition-transform duration-300 sm:h-8 sm:w-8 -scale-x-100 ${dialOrientation === "zenith" ? "rotate-45" : "rotate-0"}`}
                     />
                   </button>
                 </div>
@@ -8022,7 +8032,11 @@ export default function AUTClock() {
                     {(() => {
                         const outerR = RING_OUTER_RADIUS + 22;
                         const outerInnerR = RING_OUTER_RADIUS + 12;
-                        const currentName = heartlightColignyMonth?.name ?? lunaSolSeason.currentMonth.name;
+                        const currentName =
+  heartlightColignyMonth?.name ??
+  lunation?.month.name ??
+  lunaSolSeason.currentMonth.name;
+
                         const sectorAngle = 2 * Math.PI / ringSectorCount;
                         return (
                           <g transform={dialOrientation === "zenith" ? `rotate(${colignyRingRotationDeg.toFixed(2)})` : undefined}>
@@ -8099,7 +8113,6 @@ export default function AUTClock() {
                         y="-1766"
                         width="1414"
                         height="2000"
-                        transform="scale(-1,1)"
                         opacity="0.92"
                       />
                     </g>
@@ -8238,7 +8251,7 @@ export default function AUTClock() {
                       <img
                         src="/ray-dial-compass-toggle.png"
                         alt={dialOrientation === "heartlight" ? "Heartlight mode compass" : "Zenith mode compass"}
-                        className={`h-6 w-6 object-contain transition-transform duration-300 sm:h-8 sm:w-8 ${dialOrientation === "zenith" ? "rotate-45" : "rotate-0"}`}
+                        className={`h-6 w-6 object-contain transition-transform duration-300 sm:h-8 sm:w-8 -scale-x-100 ${dialOrientation === "zenith" ? "rotate-45" : "rotate-0"}`}
                       />
                     </button>
                   </div>
@@ -8450,7 +8463,6 @@ export default function AUTClock() {
                         y="-1766"
                         width="1414"
                         height="2000"
-                        transform="scale(-1,1)"
                         opacity="0.92"
                       />
                     </g>

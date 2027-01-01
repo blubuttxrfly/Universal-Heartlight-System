@@ -50,9 +50,10 @@ const BASE_OFFSET = -(MABON_ECLIPTIC * DEG2RAD); // Rotates ecliptic 180° (Mabo
 /* ── Ecliptic → screen angle mapping ──
    planetAngle maps an ecliptic longitude to a screen angle.
    With BASE_OFFSET = -180°, ecliptic 180° (Mabon) → screen -PI/2 (top).
-   Ascending ecliptic = clockwise on screen, matching the gate ring. */
+   Prograde: negate ecliptic longitude so planets revolve CCW on screen,
+   matching the actual prograde direction of planetary orbits. */
 function planetAngle(eclipticDeg: number): number {
-  return -Math.PI / 2 + eclipticDeg * DEG2RAD + BASE_OFFSET;
+  return -Math.PI / 2 - eclipticDeg * DEG2RAD + BASE_OFFSET;
 }
 
 function screenToEcliptic(screenAngle: number): number {
@@ -316,7 +317,7 @@ export function LunaGaiaSolRayDial({
                   ? "Zenith mode compass"
                   : "Heartlight mode compass"
               }
-              className={`h-6 w-6 object-contain transition-transform duration-300 sm:h-8 sm:w-8 ${
+              className={`h-6 w-6 object-contain transition-transform duration-300 sm:h-8 sm:w-8 -scale-x-100 ${
                 orientation === "zenith" ? "rotate-45" : "rotate-0"
               }`}
             />
@@ -667,7 +668,6 @@ export function LunaGaiaSolRayDial({
             y="-1766"
             width="1414"
             height="2000"
-            transform="scale(-1,1)"
             opacity="0.92"
           />
         </g>
