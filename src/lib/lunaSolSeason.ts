@@ -4,6 +4,7 @@ import {
   getAnchorDate,
   isCiallosLunation,
   isCiallosForDate,
+  findNextNewMoon,
 } from "./colignyCalendar";
 
 /* ───────────────────────────────────────────────────────────
@@ -220,9 +221,25 @@ const CIALLOS_MONTH: ColignyMonth = {
   thresholdEclipticDeg: 180,
 };
 
-/* ── Luna Sol Year ── */
+/* ── Luna Sol Year ──
+   The Luna Sol Year begins at Samonios (first new moon after the spring
+   equinox), NOT on January 1st. We compute the Gregorian year minus the
+   epoch, then check whether Samonios has arrived yet this year. If the
+   date is before Samonios, the year is one less. This preserves the
+   solar year count while honoring the Coligny new year boundary. ── */
 export function getLunaSolYear(date: Date): number {
-  return date.getUTCFullYear() - LS_EPOCH_YEAR_CE;
+  const gregorianYear = date.getUTCFullYear();
+  const solarYear = gregorianYear - LS_EPOCH_YEAR_CE;
+
+  // Find Samonios: first new moon on or after the spring equinox (~March 20)
+  const equinoxApprox = new Date(Date.UTC(gregorianYear, 2, 20));
+  const samoniosNM = findNextNewMoon(equinoxApprox);
+
+  if (samoniosNM && date.getTime() < samoniosNM.date.getTime()) {
+    // Before Samonios: still in the previous Luna Sol Year
+    return solarYear - 1;
+  }
+  return solarYear;
 }
 
 /* ── Ciallos: every 3rd year ──
@@ -453,19 +470,21 @@ export function getLunaSolDateString(date: Date, _solDayStart?: Date): LunaSolDa
   const nextNM = nextResult?.date;
 
   if (!prevNM || !nextNM || prevNM.getTime() > nowMs) {
+    const fallbackYear = getLunaSolYear(date);
     return {
       month: 1,
       day: 1,
       monthTotal: 30,
-      year: date.getUTCFullYear() - LS_EPOCH_YEAR_CE,
+      year: fallbackYear,
       isCiallos: false,
       isThresholdDay: false,
-      dateString: "1/1/30/" + (date.getUTCFullYear() - LS_EPOCH_YEAR_CE),
+      dateString: "1/1/30/" + fallbackYear,
       monthName: "Samonios",
     };
   }
 
-  const lunaSolYear = date.getUTCFullYear() - LS_EPOCH_YEAR_CE;
+  // Luna Sol Year: begins at Samonios, not January 1st
+  const lunaSolYear = getLunaSolYear(date);
 
   // Ciallos detection
   const isCiallos = isCiallosLunation(prevNM);
@@ -776,7 +795,7 @@ export function getLunaSolSeasonInfo(date: Date, hemisphere: Hemisphere): LunaSo
     allGates,
     hemisphere,
     ciallosActive: colignyMonth.name === "Ciallos",
-    ciallosYearInCycle: getMetonicYear(date.getUTCFullYear()),
+    ciallosYearInCycle: getMetonicYear(lunaSolYear + LS_EPOCH_YEAR_CE),
     daysDrifted: drift,
     synodicMonthsSinceAnchor,
     nextNewMoon: nextNewMoon ?? date,

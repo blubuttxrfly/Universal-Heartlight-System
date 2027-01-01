@@ -300,9 +300,23 @@ export function getColignyMonthIndex(newMoonCount: number): number {
 
 /**
  * Get the Luna Sol Year number (years since epoch).
+ * The Luna Sol Year begins at Samonios (first new moon after the spring
+ * equinox), NOT on January 1st. We compute Gregorian year minus epoch,
+ * then check whether Samonios has arrived yet. If the date is before
+ * Samonios, the year is one less.
  */
 export function getLunaSolYear(date: Date): number {
-  return date.getUTCFullYear() - LS_EPOCH_YEAR_CE;
+  const gregorianYear = date.getUTCFullYear();
+  const solarYear = gregorianYear - LS_EPOCH_YEAR_CE;
+
+  // Find Samonios: first new moon on or after the spring equinox (~March 20)
+  const equinoxApprox = new Date(Date.UTC(gregorianYear, 2, 20));
+  const samoniosNM = findNextNewMoon(equinoxApprox);
+
+  if (samoniosNM && date.getTime() < samoniosNM.date.getTime()) {
+    return solarYear - 1;
+  }
+  return solarYear;
 }
 
 /**
