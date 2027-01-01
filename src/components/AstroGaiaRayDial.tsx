@@ -539,6 +539,7 @@ export function AstroGaiaRayDial({ lat, lon, date, sunriseDate, sunsetDate, rayR
             >
               <image
                 href="/ray-key.png"
+                transform="scale(-1,1)"
                 x="-744.5"
                 y="-1766"
                 width="1414"

@@ -664,6 +664,7 @@ export function LunaGaiaSolRayDial({
           })()}
           <image
             href="/ray-key.png"
+            transform="scale(-1,1)"
             x="-744.5"
             y="-1766"
             width="1414"

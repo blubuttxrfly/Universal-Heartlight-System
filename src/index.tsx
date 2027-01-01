@@ -8109,6 +8109,7 @@ export default function AUTClock() {
                     <g transform={dialOrientation === "zenith" ? "rotate(0) scale(0.035)" : `rotate(${(lunaPointerAngle * 180) / Math.PI + 90}) scale(0.035)`}>
                       <image
                         href="/ray-key.png"
+                        transform="scale(-1,1)"
                         x="-744.5"
                         y="-1766"
                         width="1414"
@@ -8459,6 +8460,7 @@ export default function AUTClock() {
                     <g transform={dialOrientation === "zenith" ? "rotate(0) scale(0.035)" : `rotate(${(pointerAngle * 180) / Math.PI + 90}) scale(0.035)`}>
                       <image
                         href="/ray-key.png"
+                        transform="scale(-1,1)"
                         x="-744.5"
                         y="-1766"
                         width="1414"
