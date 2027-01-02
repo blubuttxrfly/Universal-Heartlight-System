@@ -4590,7 +4590,7 @@ export default function AUTClock() {
   const colignyReading = useMemo(() => {
     return getColignyReading(now);
   }, [now.toDateString()]);
-  const lunation = getCurrentLunationProgress(now);
+  const lunation = getCurrentLunationProgress(lunaEffectiveDate);
 
   const lunaColignyReading = useMemo(() => {
     return getColignyReading(lunaEffectiveDate);
